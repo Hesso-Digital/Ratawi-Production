@@ -2,8 +2,8 @@
  * Vercel Routing Middleware: every route and static asset sits behind the
  * shared access password (see auth.config.ts).
  */
-import { accessGate } from './access-gate';
-import { getAccessPassword } from './auth.config';
+import { accessGate } from './access-gate.js';
+import { getAccessPassword } from './auth.config.js';
 
 export const config = {
   matcher: '/:path*',
