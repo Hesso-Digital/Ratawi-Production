@@ -128,7 +128,7 @@ export async function accessGate(request: Request, password: string, appName: st
     return new Response(null, {
       status: 303,
       headers: {
-        location: '/',
+        location: new URL('/', url).toString(),
         'set-cookie': `${COOKIE_NAME}=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Lax`,
         'cache-control': 'no-store',
       },
@@ -150,7 +150,7 @@ export async function accessGate(request: Request, password: string, appName: st
     return new Response(null, {
       status: 303,
       headers: {
-        location: next,
+        location: new URL(next, url).toString(),
         'set-cookie': `${COOKIE_NAME}=${expected}; Path=/; Max-Age=${COOKIE_MAX_AGE}; HttpOnly; Secure; SameSite=Lax`,
         'cache-control': 'no-store',
       },
