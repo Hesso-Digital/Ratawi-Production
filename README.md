@@ -24,7 +24,7 @@ On the hall screen:
 
 From `/operator`, use **Bring AGUP online** / **Reset to current**. Two windows on the same machine stay in sync through `localStorage` and `BroadcastChannel`.
 
-The Al-Haris mark beside the title opens the Al-Haris home at https://dev1.hessodigital.com/.
+The Al-Haris mark beside the title opens the Al-Haris home at https://al-haris-ioc.vercel.app/.
 
 ## Oil production timeline
 
