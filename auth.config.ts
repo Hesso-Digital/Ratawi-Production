@@ -5,7 +5,7 @@
  * APP_PASSWORD environment variable in Vercel (it takes priority).
  * Changing it signs everyone out.
  */
-export const ACCESS_PASSWORD = 'Alh-8diwdQ-KqbrPL-AyEW';
+export const ACCESS_PASSWORD = 'Ratawi@2026';
 
 export function getAccessPassword(): string {
   const fromEnv = (globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env?.APP_PASSWORD;
