@@ -1,12 +1,13 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
-import { getAccessPassword } from '../../auth.config';
 
-const STORAGE_KEY = 'alh_access';
+const STORAGE_KEY = 'alh_firebase_access';
 const MAX_AGE_MS = 60 * 60 * 24 * 7 * 1000; // 7 days
 const APP_NAME = 'AGUP Production · Ratawi';
+const GATE_USERNAME = 'testuser';
+const GATE_PASSWORD = 'test123';
 
-async function tokenFor(password: string): Promise<string> {
-  const data = new TextEncoder().encode(`alharis-access:v1:${password}`);
+async function tokenFor(username: string, password: string): Promise<string> {
+  const data = new TextEncoder().encode(`alharis-firebase-gate:v1:${username}:${password}`);
   const digest = await crypto.subtle.digest('SHA-256', data);
   return Array.from(new Uint8Array(digest))
     .map((b) => b.toString(16).padStart(2, '0'))
@@ -31,9 +32,10 @@ function readStored(expected: string): boolean {
 
 /**
  * Client-side access screen used only on the Firebase Hosting build
- * (VITE_FIREBASE_GATE=1). Vercel Routing Middleware does not run there.
- * The password is the same one in auth.config.ts; a signed-in token is
- * remembered in localStorage for 7 days.
+ * (VITE_FIREBASE_GATE=1). Vercel Routing Middleware does not run there,
+ * and this gate uses a separate hardcoded username and password, not the
+ * Vercel ACCESS_PASSWORD. A signed-in token is remembered in localStorage
+ * for 7 days.
  */
 export function FirebaseAccessGate({ children }: { children: ReactNode }) {
   const [state, setState] = useState<'loading' | 'ok' | 'form' | 'error'>('loading');
@@ -41,7 +43,7 @@ export function FirebaseAccessGate({ children }: { children: ReactNode }) {
   useEffect(() => {
     let cancelled = false;
     void (async () => {
-      const expected = await tokenFor(getAccessPassword());
+      const expected = await tokenFor(GATE_USERNAME, GATE_PASSWORD);
       if (cancelled) return;
       setState(readStored(expected) ? 'ok' : 'form');
     })();
@@ -52,8 +54,13 @@ export function FirebaseAccessGate({ children }: { children: ReactNode }) {
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const submitted = String(new FormData(event.currentTarget).get('password') ?? '');
-    const [expected, got] = await Promise.all([tokenFor(getAccessPassword()), tokenFor(submitted)]);
+    const form = new FormData(event.currentTarget);
+    const username = String(form.get('username') ?? '');
+    const password = String(form.get('password') ?? '');
+    const [expected, got] = await Promise.all([
+      tokenFor(GATE_USERNAME, GATE_PASSWORD),
+      tokenFor(username, password),
+    ]);
     if (got !== expected) {
       setState('error');
       return;
@@ -76,14 +83,20 @@ export function FirebaseAccessGate({ children }: { children: ReactNode }) {
           </div>
         </div>
         <h1>Restricted access</h1>
-        <p>This workspace is available to authorised users only. Enter the access password to continue.</p>
+        <p>This workspace is available to authorised users only. Enter your username and password to continue.</p>
         {state === 'loading' ? null : (
           <form onSubmit={onSubmit} autoComplete="off">
-            <label htmlFor="pw">Access password</label>
-            <input id="pw" name="password" type="password" required autoFocus />
+            <div className="field">
+              <label htmlFor="user">Username</label>
+              <input id="user" name="username" type="text" required autoFocus autoComplete="off" />
+            </div>
+            <div className="field">
+              <label htmlFor="pw">Password</label>
+              <input id="pw" name="password" type="password" required autoComplete="off" />
+            </div>
             {state === 'error' ? (
               <div className="error" role="alert">
-                That password is not correct. Please try again.
+                That username or password is not correct. Please try again.
               </div>
             ) : null}
             <button type="submit">Continue</button>
@@ -111,13 +124,14 @@ const gateCss = `
   .brand span { display: block; font-size: 12px; color: #8fb3c8; margin-top: 2px; }
   h1 { font-size: 20px; margin: 0 0 8px; font-weight: 600; }
   p { margin: 0 0 22px; color: #9fbfd2; font-size: 14px; line-height: 1.5; }
+  .field { margin-bottom: 14px; }
   label { display: block; font-size: 12px; color: #8fb3c8; margin-bottom: 6px; letter-spacing: .4px; }
-  input[type=password] { width: 100%; padding: 12px 14px; border-radius: 10px; font-size: 15px;
+  input[type=text], input[type=password] { width: 100%; padding: 12px 14px; border-radius: 10px; font-size: 15px;
     background: #061520; color: #e6f1f8; border: 1px solid rgba(143, 179, 200, 0.35); outline: none; }
-  input[type=password]:focus { border-color: #34c6ff; box-shadow: 0 0 0 3px rgba(52, 198, 255, 0.18); }
-  button { margin-top: 18px; width: 100%; padding: 12px 14px; border: 0; border-radius: 10px;
+  input[type=text]:focus, input[type=password]:focus { border-color: #34c6ff; box-shadow: 0 0 0 3px rgba(52, 198, 255, 0.18); }
+  button { margin-top: 8px; width: 100%; padding: 12px 14px; border: 0; border-radius: 10px;
     background: #1aa7e8; color: #021018; font-weight: 700; font-size: 15px; cursor: pointer; }
   button:hover { background: #34c6ff; }
-  .error { margin: 14px 0 0; color: #ff8a8a; font-size: 13px; }
+  .error { margin: 0 0 10px; color: #ff8a8a; font-size: 13px; }
   .foot { margin-top: 22px; font-size: 11px; color: #5f8399; text-align: center; }
 `;
