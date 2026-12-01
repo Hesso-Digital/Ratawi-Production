@@ -1,0 +1,12 @@
+{
+  "projects": {
+    "default": "ratawi-el-designs"
+  },
+  "targets": {
+    "ratawi-el-designs": {
+      "hosting": {
+        "ratawi": ["ratawi"]
+      }
+    }
+  }
+}

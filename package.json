@@ -10,7 +10,8 @@
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest",
-    "e2e": "playwright test"
+    "e2e": "playwright test",
+    "build:firebase": "tsc -b && VITE_FIREBASE_GATE=1 vite build"
   },
   "dependencies": {
     "@fontsource/ibm-plex-mono": "^5.2.7",

@@ -5,3 +5,11 @@ declare module 'virtual:field-models' {
   const files: string[];
   export default files;
 }
+
+interface ImportMetaEnv {
+  readonly VITE_FIREBASE_GATE?: string;
+}
+
+interface ImportMeta {
+  readonly env: ImportMetaEnv;
+}

@@ -1,0 +1,123 @@
+import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
+import { getAccessPassword } from '../../auth.config';
+
+const STORAGE_KEY = 'alh_access';
+const MAX_AGE_MS = 60 * 60 * 24 * 7 * 1000; // 7 days
+const APP_NAME = 'AGUP Production · Ratawi';
+
+async function tokenFor(password: string): Promise<string> {
+  const data = new TextEncoder().encode(`alharis-access:v1:${password}`);
+  const digest = await crypto.subtle.digest('SHA-256', data);
+  return Array.from(new Uint8Array(digest))
+    .map((b) => b.toString(16).padStart(2, '0'))
+    .join('');
+}
+
+function readStored(expected: string): boolean {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return false;
+    const parsed = JSON.parse(raw) as { token?: unknown; exp?: unknown };
+    if (typeof parsed.token !== 'string' || typeof parsed.exp !== 'number') return false;
+    if (parsed.exp < Date.now()) {
+      localStorage.removeItem(STORAGE_KEY);
+      return false;
+    }
+    return parsed.token === expected;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Client-side access screen used only on the Firebase Hosting build
+ * (VITE_FIREBASE_GATE=1). Vercel Routing Middleware does not run there.
+ * The password is the same one in auth.config.ts; a signed-in token is
+ * remembered in localStorage for 7 days.
+ */
+export function FirebaseAccessGate({ children }: { children: ReactNode }) {
+  const [state, setState] = useState<'loading' | 'ok' | 'form' | 'error'>('loading');
+
+  useEffect(() => {
+    let cancelled = false;
+    void (async () => {
+      const expected = await tokenFor(getAccessPassword());
+      if (cancelled) return;
+      setState(readStored(expected) ? 'ok' : 'form');
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  async function onSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const submitted = String(new FormData(event.currentTarget).get('password') ?? '');
+    const [expected, got] = await Promise.all([tokenFor(getAccessPassword()), tokenFor(submitted)]);
+    if (got !== expected) {
+      setState('error');
+      return;
+    }
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ token: expected, exp: Date.now() + MAX_AGE_MS }));
+    setState('ok');
+  }
+
+  if (state === 'ok') return children;
+
+  return (
+    <>
+      <style>{gateCss}</style>
+      <main className="card">
+        <div className="brand">
+          <div className="mark">AH</div>
+          <div>
+            <strong>AL-HARIS</strong>
+            <span>{APP_NAME}</span>
+          </div>
+        </div>
+        <h1>Restricted access</h1>
+        <p>This workspace is available to authorised users only. Enter the access password to continue.</p>
+        {state === 'loading' ? null : (
+          <form onSubmit={onSubmit} autoComplete="off">
+            <label htmlFor="pw">Access password</label>
+            <input id="pw" name="password" type="password" required autoFocus />
+            {state === 'error' ? (
+              <div className="error" role="alert">
+                That password is not correct. Please try again.
+              </div>
+            ) : null}
+            <button type="submit">Continue</button>
+          </form>
+        )}
+        <div className="foot">Confidential. Access is limited to approved users.</div>
+      </main>
+    </>
+  );
+}
+
+const gateCss = `
+  :root { color-scheme: dark; }
+  html, body, #root { margin: 0; min-height: 100vh; }
+  #root { display: grid; place-items: center;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: radial-gradient(1200px 600px at 50% -10%, #12324a 0%, #071420 55%, #040b12 100%); color: #e6f1f8; }
+  .card { width: min(400px, calc(100vw - 32px)); padding: 36px 32px 30px; border-radius: 16px;
+    background: rgba(10, 28, 42, 0.86); border: 1px solid rgba(94, 200, 255, 0.22);
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45); }
+  .brand { display: flex; align-items: center; gap: 12px; margin-bottom: 26px; }
+  .mark { width: 38px; height: 38px; border-radius: 9px; border: 2px solid #34c6ff;
+    display: grid; place-items: center; font-weight: 800; color: #34c6ff; letter-spacing: .5px; }
+  .brand strong { display: block; font-size: 17px; letter-spacing: 2px; }
+  .brand span { display: block; font-size: 12px; color: #8fb3c8; margin-top: 2px; }
+  h1 { font-size: 20px; margin: 0 0 8px; font-weight: 600; }
+  p { margin: 0 0 22px; color: #9fbfd2; font-size: 14px; line-height: 1.5; }
+  label { display: block; font-size: 12px; color: #8fb3c8; margin-bottom: 6px; letter-spacing: .4px; }
+  input[type=password] { width: 100%; padding: 12px 14px; border-radius: 10px; font-size: 15px;
+    background: #061520; color: #e6f1f8; border: 1px solid rgba(143, 179, 200, 0.35); outline: none; }
+  input[type=password]:focus { border-color: #34c6ff; box-shadow: 0 0 0 3px rgba(52, 198, 255, 0.18); }
+  button { margin-top: 18px; width: 100%; padding: 12px 14px; border: 0; border-radius: 10px;
+    background: #1aa7e8; color: #021018; font-weight: 700; font-size: 15px; cursor: pointer; }
+  button:hover { background: #34c6ff; }
+  .error { margin: 14px 0 0; color: #ff8a8a; font-size: 13px; }
+  .foot { margin-top: 22px; font-size: 11px; color: #5f8399; text-align: center; }
+`;
