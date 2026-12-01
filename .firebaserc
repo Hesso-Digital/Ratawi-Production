@@ -5,7 +5,9 @@
   "targets": {
     "ratawi-el-designs": {
       "hosting": {
-        "ratawi": ["ratawi"]
+        "dev-agup": [
+          "dev-agup"
+        ]
       }
     }
   }
