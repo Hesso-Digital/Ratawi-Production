@@ -3,12 +3,20 @@
  * placements. Well beacon / beam visuals in Wells.tsx are deliberately left
  * alone; only gathering, gas and export tubes dim when an area is in focus.
  */
-import { NORTH_WELL_NAMES, SOUTH_WELL_NAMES } from '../../data/field';
-import { AG25_WORLD, AGUP_WELLS, CONCESSION_WORLD, CPF_WORLD, EXPORT_LINE_WORLD, SPP_WORLD, WORLD_WELLS, heightAt, type Vec2 } from '../world';
-import { presetById } from './assets';
-
-const NORTH = new Set<string>(NORTH_WELL_NAMES);
-const SOUTH = new Set<string>(SOUTH_WELL_NAMES);
+import {
+  AG25_WORLD,
+  AGUP_POINTS,
+  CONCESSION_WORLD,
+  CPF_WORLD,
+  EXPORT_LINE_WORLD,
+  SPP_WORLD,
+  concessionZoneBounds,
+  heightAt,
+  zonePoints,
+  type FieldZone,
+  type Vec2,
+} from '../world';
+import { AGUP_LABEL, NORTH_LABEL, SOUTH_LABEL, presetById } from './assets';
 
 const DIM = 0.3;
 
@@ -27,17 +35,18 @@ export function flySecondsFor(kind: 'preset' | 'asset', id?: string): { duration
 
 /**
  * Brightness for a flow tube or its particles when an area is in focus.
- * `wellName` is the RT-* id for gathering / AGUP lines, undefined for gas/export.
+ * `zone` is the North / South half (split at CPF-1's northing) a gathering or
+ * AGUP line starts in, undefined for gas / export.
  */
-export function focusGain(areaId: string | null | undefined, kind: 'oil' | 'agup' | 'gas' | 'export', wellName?: string): number {
+export function focusGain(areaId: string | null | undefined, kind: 'oil' | 'agup' | 'gas' | 'export', zone?: FieldZone): number {
   if (!areaId || areaId === 'aerial') return 1;
   if (areaId === 'agup') return kind === 'agup' ? 1 : DIM;
   if (areaId === 'export') return kind === 'export' ? 1 : DIM;
   if (areaId === 'ag25') return kind === 'gas' ? 1 : DIM;
   if (areaId === 'cpf1') return kind === 'gas' ? DIM : 0.85;
   if (areaId === 'spp') return DIM;
-  if (areaId === 'north') return wellName && NORTH.has(wellName) ? 1 : DIM;
-  if (areaId === 'south') return wellName && SOUTH.has(wellName) ? 1 : DIM;
+  if (areaId === 'north') return zone === 'north' ? 1 : DIM;
+  if (areaId === 'south') return zone === 'south' ? 1 : DIM;
   return 1;
 }
 
@@ -56,10 +65,18 @@ function concessionCentroid(): Vec2 {
   return centroid(CONCESSION_WORLD);
 }
 
-const agupCentroid = centroid(AGUP_WELLS.map((w) => w.world));
+/** Centre of a zone: its wells and pads, or the middle of that half of the concession when it has none. */
+function zoneCentroid(zone: FieldZone): Vec2 {
+  const pts = zonePoints(zone);
+  if (pts.length) return centroid(pts);
+  const b = concessionZoneBounds(zone);
+  return [(b.minX + b.maxX) / 2, (b.minZ + b.maxZ) / 2];
+}
+
+const agupCentroid = centroid(AGUP_POINTS);
 const sppCentroid = centroid(SPP_WORLD);
-const northCentroid = centroid(WORLD_WELLS.filter((w) => NORTH.has(w.name)).map((w) => w.world));
-const southCentroid = centroid(WORLD_WELLS.filter((w) => SOUTH.has(w.name)).map((w) => w.world));
+const northCentroid = zoneCentroid('north');
+const southCentroid = zoneCentroid('south');
 const exportMid = EXPORT_LINE_WORLD[Math.floor(EXPORT_LINE_WORLD.length / 2)];
 const field = concessionCentroid();
 
@@ -79,11 +96,11 @@ export const AREA_MARKERS: AreaMarker[] = [
   { id: 'aerial', key: '1', label: 'Whole field', position: ground(field[0], field[1] - 8, 14) },
   { id: 'cpf1', key: '2', label: 'CPF-1', position: ground(CPF_WORLD[0] - 1, CPF_WORLD[1] - 5, 7) },
   { id: 'ag25', key: '3', label: 'AG-25', position: ground(AG25_WORLD[0] - 4, AG25_WORLD[1] + 1, 5) },
-  { id: 'agup', key: '4', label: 'AGUP wells', position: ground(agupCentroid[0] + 4, agupCentroid[1], 12) },
+  { id: 'agup', key: '4', label: AGUP_LABEL, position: ground(agupCentroid[0] + 4, agupCentroid[1], 12) },
   { id: 'export', key: '5', label: 'Export', position: ground(exportMid[0], exportMid[1], 8) },
   { id: 'spp', key: '6', label: 'SPP', position: ground(sppCentroid[0], sppCentroid[1], 8) },
-  { id: 'north', key: '7', label: 'North wells', position: ground(northCentroid[0], northCentroid[1], 9) },
-  { id: 'south', key: '8', label: 'South wells', position: ground(southCentroid[0], southCentroid[1], 9) },
+  { id: 'north', key: '7', label: NORTH_LABEL, position: ground(northCentroid[0], northCentroid[1], 9) },
+  { id: 'south', key: '8', label: SOUTH_LABEL, position: ground(southCentroid[0], southCentroid[1], 9) },
 ];
 
 export type AreaFootprint =
@@ -115,6 +132,17 @@ function ellipseAround(id: string, points: readonly Vec2[], pad: number): AreaFo
   };
 }
 
+function zoneFootprint(zone: FieldZone): AreaFootprint {
+  const pts = zonePoints(zone);
+  if (pts.length) return ellipseAround(zone, pts, 6);
+  const b = concessionZoneBounds(zone);
+  const corners: Vec2[] = [
+    [b.minX, b.minZ],
+    [b.maxX, b.maxZ],
+  ];
+  return ellipseAround(zone, corners, 2);
+}
+
 /** Ground footprint used to lift / outline the active area on the 3D field. */
 export function areaFootprint(areaId: string | null | undefined): AreaFootprint | null {
   if (!areaId) return null;
@@ -133,16 +161,16 @@ export function areaFootprint(areaId: string | null | undefined): AreaFootprint 
     return { kind: 'ellipse', id: areaId, cx: x, cz: z, rx: 7, rz: 7, y: heightAt(x, z) + 0.4 };
   }
   if (areaId === 'agup') {
-    return ellipseAround('agup', AGUP_WELLS.map((w) => w.world), 12);
+    return ellipseAround('agup', AGUP_POINTS, 6);
   }
   if (areaId === 'export') {
     return { kind: 'path', id: areaId, points: EXPORT_LINE_WORLD, width: 6, y: averageY(EXPORT_LINE_WORLD) };
   }
   if (areaId === 'north') {
-    return ellipseAround('north', WORLD_WELLS.filter((w) => NORTH.has(w.name)).map((w) => w.world), 10);
+    return zoneFootprint('north');
   }
   if (areaId === 'south') {
-    return ellipseAround('south', WORLD_WELLS.filter((w) => SOUTH.has(w.name)).map((w) => w.world), 10);
+    return zoneFootprint('south');
   }
   return null;
 }

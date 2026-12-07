@@ -13,6 +13,7 @@ import { dayBlend } from '../../state/sceneSettings';
 import { hdr } from '../shaders/materials';
 import { CPF1 } from '../facilities/CPF1';
 import { AG25 } from '../facilities/AG25';
+import { AgupPads } from '../AgupPads';
 import { Wells } from '../Wells';
 import type { QualityProfile } from '../quality';
 import { ModelBoundary } from './ModelBoundary';
@@ -231,13 +232,14 @@ export function FieldFacilities({ quality }: { quality: QualityProfile }) {
       </Slot>
       {/* The detailed wellheads add ~280k triangles across 32 wells; the low profile
           (?quality=low, laptops) keeps the light procedural wells. */}
-      {quality.id === 'low' ? (
+      {WORLD_WELLS.length === 0 ? null : quality.id === 'low' ? (
         <Wells quality={quality} />
       ) : (
         <Slot name="wellhead" fallback={<Wells quality={quality} />}>
           {hasFieldModel('wellhead_agup') ? <WellsGlb quality={quality} /> : <Wells quality={quality} />}
         </Slot>
       )}
+      <AgupPads />
       <Slot name="export_marker" fallback={null}>
         <ExportMarkersGlb shadows={quality.shadows} />
       </Slot>

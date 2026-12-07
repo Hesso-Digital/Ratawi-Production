@@ -11,13 +11,13 @@ describe('areas', () => {
   });
 
   it('dims non-focused flowlines and keeps the focused group bright', () => {
-    expect(focusGain(null, 'oil', 'RT-13')).toBe(1);
+    expect(focusGain(null, 'oil', 'north')).toBe(1);
     expect(focusGain('aerial', 'export')).toBe(1);
-    expect(focusGain('agup', 'agup', 'RT-60')).toBe(1);
-    expect(focusGain('agup', 'oil', 'RT-13')).toBe(0.3);
-    expect(focusGain('north', 'oil', 'RT-13')).toBe(1);
-    expect(focusGain('north', 'oil', 'RT-02')).toBe(0.3);
-    expect(focusGain('south', 'agup', 'RT-70')).toBe(1);
+    expect(focusGain('agup', 'agup', 'north')).toBe(1);
+    expect(focusGain('agup', 'oil', 'north')).toBe(0.3);
+    expect(focusGain('north', 'oil', 'north')).toBe(1);
+    expect(focusGain('north', 'oil', 'south')).toBe(0.3);
+    expect(focusGain('south', 'agup', 'south')).toBe(1);
     expect(focusGain('export', 'export')).toBe(1);
     expect(focusGain('export', 'gas')).toBe(0.3);
   });
@@ -26,7 +26,7 @@ describe('areas', () => {
     expect(flySecondsFor('preset', 'aerial').duration).toBe(1.6);
     expect(flySecondsFor('preset', 'agup').duration).toBe(1.6);
     expect(flySecondsFor('preset', 'cpf1').duration).toBe(1.5);
-    expect(flySecondsFor('asset', 'well-RT-60').duration).toBe(1.5);
+    expect(flySecondsFor('asset', 'pad-H').duration).toBe(1.5);
     expect(flySecondsFor('preset', 'aerial').arc).toBe(true);
   });
 

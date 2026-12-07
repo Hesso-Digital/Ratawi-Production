@@ -1,17 +1,28 @@
 import { describe, expect, it } from 'vitest';
 import { WELLS } from '../data/field';
-import { AG25_MODEL_SIZE, AG25_WORLD, AGUP_WELLS, CONCESSION_WORLD, CPF_MODEL_SIZE, CPF_WORLD, EXPORT_LINE_WORLD, heightAt, inPolygon, METRES_PER_WORLD_UNIT, ONLINE_WELLS, SPP_WORLD, toWorld, WORLD_WELLS } from './world';
+import { AG25_MODEL_SIZE, AG25_WORLD, AGUP_PADS_WORLD, AGUP_POINTS, AGUP_WELLS, CONCESSION_WORLD, CPF_MODEL_SIZE, CPF_WORLD, EXPORT_LINE_WORLD, heightAt, inPolygon, METRES_PER_WORLD_UNIT, ONLINE_WELLS, SPP_WORLD, toWorld, WORLD_WELLS } from './world';
 
 describe('world.ts', () => {
-  it('keeps the well counts from field.ts: 25 online + 7 AGUP = 32', () => {
-    expect(WORLD_WELLS.length).toBe(32);
-    expect(ONLINE_WELLS.length).toBe(25);
-    expect(AGUP_WELLS.length).toBe(7);
+  it('shows no wells on the field-outline release; the old model AGUP wells RT-60 to RT-72 are gone', () => {
+    expect(WORLD_WELLS.length).toBe(0);
+    expect(ONLINE_WELLS.length).toBe(0);
+    expect(AGUP_WELLS.length).toBe(0);
+    expect(WORLD_WELLS.some((w) => /^RT-(6\d|7\d)$/.test(w.name))).toBe(false);
   });
 
-  it('keeps the exact AGUP well names field.ts lists', () => {
-    const names = AGUP_WELLS.map((w) => w.name).sort();
-    expect(names).toEqual(['RT-60', 'RT-63', 'RT-66', 'RT-68', 'RT-70', 'RT-71', 'RT-72'].sort());
+  it('carries the 13 AGUP 2 pads C to O from the client data, all inside the concession', () => {
+    expect(AGUP_PADS_WORLD.map((p) => p.name).sort()).toEqual(
+      ['C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K', 'L', 'M', 'N', 'O'].map((l) => `Pad ${l}`),
+    );
+    expect(AGUP_POINTS.length).toBe(13);
+    for (const p of AGUP_PADS_WORLD) {
+      expect(inPolygon(p.world[0], p.world[1], CONCESSION_WORLD), p.name).toBe(true);
+      expect(p.footprint.length).toBeGreaterThanOrEqual(4);
+    }
+    // Pad H sits about 0.6 km south and 1 km west of CPF-1 (ALL_Wellpads sheet: 700138.9 E, 3382543.5 N).
+    const h = AGUP_PADS_WORLD.find((p) => p.name === 'Pad H')!;
+    expect(h.world[0] * METRES_PER_WORLD_UNIT).toBeCloseTo(700138.9 - 701141.13, -1);
+    expect(-h.world[1] * METRES_PER_WORLD_UNIT).toBeCloseTo(3382543.5 - 3383119.24, -1);
   });
 
   it('keeps the concession vertex order and count from field.ts', () => {
@@ -30,7 +41,7 @@ describe('world.ts', () => {
   });
 
   it('heightAt is deterministic and finite everywhere near the field', () => {
-    for (const w of WELLS) {
+    for (const w of [...WELLS, ...AGUP_PADS_WORLD.map((p) => ({ x: p.world[0] / 3.9 + 6.2, y: p.world[1] / 3.9 + 6.5 }))]) {
       const [x, z] = toWorld([w.x, w.y]);
       const h1 = heightAt(x, z);
       const h2 = heightAt(x, z);
@@ -57,13 +68,6 @@ describe('world.ts', () => {
     const north = Math.max(...zs) - Math.min(...zs);
     expect(north / east).toBeGreaterThan(1.85);
     expect(north / east).toBeLessThan(2.05);
-  });
-
-  it('keeps RT-10 at its previous grid (not labelled on the wells photo)', () => {
-    const rt10 = WELLS.find((w) => w.name === 'RT-10');
-    expect(rt10).toBeTruthy();
-    expect(rt10!.x).toBe(4.5);
-    expect(rt10!.y).toBe(3.6);
   });
 
   it('keeps the wells, CPF-1 and AG-25 inside the real concession; SPP and the export line follow the GIS files', () => {
@@ -105,12 +109,4 @@ describe('world.ts', () => {
     expect(dz - CPF_MODEL_SIZE[2] / 2 - AG25_MODEL_SIZE[2] / 2).toBeGreaterThan(0.3);
   });
 
-  it('places RT-60 north of CPF-1, not east of it', () => {
-    const w = WORLD_WELLS.find((well) => well.name === 'RT-60');
-    expect(w).toBeTruthy();
-    // +z is south, so north of origin is a negative z, and a modest positive x (slightly east).
-    expect(w!.world[1]).toBeLessThan(-6);
-    expect(w!.world[0]).toBeGreaterThan(0);
-    expect(Math.abs(w!.world[0])).toBeLessThan(Math.abs(w!.world[1]));
-  });
 });

@@ -73,6 +73,18 @@ d1 = (exp_pts[-1][0] - CPF_GRID[0]) ** 2 + (exp_pts[-1][1] - CPF_GRID[1]) ** 2
 if d1 < d0:
     exp_pts = exp_pts[::-1]
 
+pads_gdf = shp("AGUP2_Wellpads_Polygon.shp")
+pads = []
+for _, r in pads_gdf.iterrows():
+    name = str(r["NAME"]).strip()
+    pads.append({
+        "name": name,
+        "phase": "2A" if "2A" in str(r.get("Project_Ph", "")) else "2B",
+        "centroid": g(r.geometry.centroid.x, r.geometry.centroid.y),
+        "footprint": ring(r.geometry),
+    })
+pads.sort(key=lambda p: p["name"])
+
 data = {
     "origin": {"easting": round(E0, 2), "northing": round(N0, 2)},
     "concession": ring(conc),
@@ -101,6 +113,9 @@ body = [
     ts("GEO_AG25_FOOTPRINT", data["ag25Footprint"], "AG-25 plot (04 AG25)."),
     ts("GEO_AG25_CENTROID", data["ag25"], "AG-25 plot centroid."),
     ts("GEO_SPP", data["spp"], "SPP solar PV plant outline (05 SPP_PV_SHP)."),
+    "export type GeoPad = { readonly name: string; readonly phase: '2A' | '2B'; readonly centroid: GeoGrid; readonly footprint: readonly GeoGrid[] };",
+    "",
+    f"/** AGUP 2 well pads C to O (02 All_Wells_SHP / AGUP2_Wellpads_Polygon), {len(pads)} pads, about 270 to 360 m across. Centroids match the ALL_Wellpads sheet within metres. */\nexport const GEO_AGUP2_PADS: readonly GeoPad[] = {json.dumps(pads)};\n",
     ts("GEO_EXPORT_LINE", data["exportLine"], f"24 inch export pipeline CPF-1 to PS1, as built 31 Aug 2026 (06 Export_Pipeline_SHP), simplified to 60 m. Length {data['exportLengthM']} m."),
 ]
 open(OUT, "w").write("\n".join(body))

@@ -205,7 +205,8 @@ export function ExplodedLayers({ quality }: { quality: QualityProfile }) {
   }, []);
 
   const threads = useMemo(() => {
-    const m = new InstancedMesh(new CylinderThread(), mats.threads, WORLD_WELLS.length);
+    const m = new InstancedMesh(new CylinderThread(), mats.threads, Math.max(1, WORLD_WELLS.length));
+    m.count = WORLD_WELLS.length;
     m.frustumCulled = false;
     return m;
   }, [mats]);
@@ -272,9 +273,9 @@ export function ExplodedLayers({ quality }: { quality: QualityProfile }) {
   // Callout anchors (scene units), placed for the south-east framing.
   const netY = LAYERS.network.lift;
   const topY = LAYERS.surface.lift;
-  const westWell = WORLD_WELLS.reduce((m, w) => (w.world[0] < m.world[0] ? w : m), WORLD_WELLS[0]);
+  const westPoint = [...WORLD_WELLS.map((w) => w.world), CPF_WORLD].reduce((m, p) => (p[0] < m[0] ? p : m));
   const exportEnd = EXPORT_LINE_WORLD[EXPORT_LINE_WORLD.length - 1];
-  const wellsAnchor: V3 = [westWell.world[0], netY + 0.4, westWell.world[1]];
+  const wellsAnchor: V3 = [westPoint[0], netY + 0.4, westPoint[1]];
   const wellsLabel: V3 = [FIELD_BOUNDS.minX - 4, netY + 5, FIELD_BOUNDS.maxZ + 14];
   const gasAnchor: V3 = [AG25_WORLD[0], topY + 3, AG25_WORLD[1]];
   const gasLabel: V3 = [FIELD_BOUNDS.minX - 8, topY + 9, FIELD_BOUNDS.maxZ + 4];

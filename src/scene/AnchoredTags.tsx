@@ -10,7 +10,7 @@ import { Html } from '@react-three/drei';
 import { useFrame } from '@react-three/fiber';
 import { useRef, type ReactNode } from 'react';
 import { Vector3 } from 'three';
-import { AG25_WORLD, AGUP_WELLS, CONCESSION_WORLD, CPF_WORLD, EXPORT_LINE_WORLD, heightAt } from './world';
+import { AG25_WORLD, AGUP_POINTS, CONCESSION_WORLD, CPF_WORLD, EXPORT_LINE_WORLD, heightAt } from './world';
 import { useSceneSnapshot } from './useSceneClock';
 import { tagStyleForDistance } from './look/tagStyle';
 import '../styles/scene-tags.css';
@@ -19,18 +19,18 @@ function at(x: number, z: number, lift: number): [number, number, number] {
   return [x, heightAt(x, z) + lift, z];
 }
 
-function centroidOf(points: ReadonlyArray<{ world: readonly [number, number] }>): [number, number] {
+function centroidOf(points: ReadonlyArray<readonly [number, number]>): [number, number] {
   let x = 0;
   let z = 0;
   for (const p of points) {
-    x += p.world[0];
-    z += p.world[1];
+    x += p[0];
+    z += p[1];
   }
   const n = points.length || 1;
   return [x / n, z / n];
 }
 
-const agupCentroid = centroidOf(AGUP_WELLS);
+const agupCentroid = centroidOf(AGUP_POINTS);
 
 function SceneTag({ position, primary = false, tone, children }: { position: [number, number, number]; primary?: boolean; tone?: 'amber' | 'red'; children: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
@@ -56,7 +56,7 @@ function SceneTag({ position, primary = false, tone, children }: { position: [nu
 export function AnchoredTags() {
   const state = useSceneSnapshot();
   const agupLabel =
-    state.agupIgnite === 0 ? 'Ready' : state.agupIgnite === 1 ? 'Armed' : `${Math.max(0, Math.round(state.wells) - 25)} / 7 online`;
+    state.agupIgnite === 0 ? 'Ready' : state.agupIgnite === 1 ? 'Armed' : 'Online';
 
   return (
     <>
@@ -81,7 +81,7 @@ export function AnchoredTags() {
         </span>
       </SceneTag>
       <SceneTag position={at(agupCentroid[0], agupCentroid[1], 2.6)} tone="amber">
-        <span className="k">AGUP wells</span>
+        <span className="k">AGUP pads</span>
         <span className="v">{agupLabel}</span>
       </SceneTag>
       <SceneTag position={at(EXPORT_LINE_WORLD[4][0], EXPORT_LINE_WORLD[4][1], 1.2)}>

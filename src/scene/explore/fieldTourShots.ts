@@ -4,10 +4,10 @@
  * the flies. Every pose is run through adaptView() for the live aspect.
  */
 import gsap from 'gsap';
-import { AGUP_WELLS, EXPORT_LINE_WORLD, heightAt } from '../world';
+import { AGUP_PADS_WORLD, CPF_WORLD, EXPORT_LINE_WORLD, heightAt } from '../world';
 import type { CameraState } from '../ceremonyTimeline';
 import { frameFrom, wellInspectView } from './wellCamera';
-import { presetById, VIEW_PRESETS } from './assets';
+import { AGUP_LABEL, NORTH_LABEL, SOUTH_LABEL, presetById, VIEW_PRESETS } from './assets';
 import { adaptView } from './fieldTour';
 import { prefersReducedMotion } from './areas';
 
@@ -46,9 +46,15 @@ function groundLift(x: number, z: number, y: number): [number, number, number] {
   return [x, heightAt(x, z) + y, z];
 }
 
-function wellCloseUp(name: string): CameraState {
-  const w = AGUP_WELLS.find((well) => well.name === name) ?? AGUP_WELLS[0];
-  const center: [number, number, number] = [w.world[0], heightAt(w.world[0], w.world[1]), w.world[1]];
+/** The AGUP 2 pad nearest CPF-1 (Pad H on the client data): the tour's AGUP close-up. */
+function closestPad() {
+  return AGUP_PADS_WORLD.reduce((best, p) =>
+    Math.hypot(p.world[0] - CPF_WORLD[0], p.world[1] - CPF_WORLD[1]) < Math.hypot(best.world[0] - CPF_WORLD[0], best.world[1] - CPF_WORLD[1]) ? p : best,
+  );
+}
+
+function padCloseUp(p: (typeof AGUP_PADS_WORLD)[number]): CameraState {
+  const center: [number, number, number] = [p.world[0], heightAt(p.world[0], p.world[1]), p.world[1]];
   return wellInspectView(center);
 }
 
@@ -79,7 +85,9 @@ export function buildTourShots(): Shot[] {
   const spp = preset('spp');
   const north = preset('north');
   const south = preset('south');
-  const well = wellCloseUp('RT-60');
+  const pad = closestPad();
+  const well = padCloseUp(pad);
+  const padCaption = `AGUP ${pad.name}`;
   const cpfTarget = cpf.target;
   const ag25Target = ag25.target;
   const sppTarget = spp.target;
@@ -109,7 +117,7 @@ export function buildTourShots(): Shot[] {
       caption: 'CPF-1',
       areaId: 'cpf1',
       target: cpfTarget,
-      dist: 30,
+      dist: 12,
       elDeg: 22,
       fromAz: -40,
       toAz: -40 + 220,
@@ -122,18 +130,18 @@ export function buildTourShots(): Shot[] {
       caption: 'AG-25',
       areaId: 'ag25',
       target: ag25Target,
-      dist: 24,
+      dist: 10,
       elDeg: 24,
       fromAz: 35,
       toAz: 35 + 160,
       fov: 32,
       duration: 5.0,
     },
-    { kind: 'fly', caption: 'AGUP wells', areaId: 'agup', view: agup, duration: 2.5, ease: 'power2.inOut' },
-    { kind: 'fly', caption: 'AGUP well RT-60', areaId: 'agup', view: well, duration: 3.0, ease: 'power2.inOut' },
+    { kind: 'fly', caption: AGUP_LABEL, areaId: 'agup', view: agup, duration: 2.5, ease: 'power2.inOut' },
+    { kind: 'fly', caption: padCaption, areaId: 'agup', view: well, duration: 3.0, ease: 'power2.inOut' },
     {
       kind: 'orbit',
-      caption: 'AGUP well RT-60',
+      caption: padCaption,
       areaId: 'agup',
       target: wellTarget,
       dist: 6.5,
@@ -150,7 +158,7 @@ export function buildTourShots(): Shot[] {
       caption: 'SPP',
       areaId: 'spp',
       target: sppTarget,
-      dist: 48,
+      dist: Math.hypot(spp.position[0] - spp.target[0], spp.position[1] - spp.target[1], spp.position[2] - spp.target[2]),
       elDeg: 40,
       fromAz: 15,
       toAz: 15 + 110,
@@ -158,20 +166,20 @@ export function buildTourShots(): Shot[] {
       duration: 3.5,
     },
     { kind: 'path', caption: 'Export', areaId: 'export', views: exportSweepViews(), duration: 5.0, ease: 'power1.inOut' },
-    { kind: 'fly', caption: 'North wells', areaId: 'north', view: north, duration: 2.2, ease: 'power2.inOut' },
+    { kind: 'fly', caption: NORTH_LABEL, areaId: 'north', view: north, duration: 2.2, ease: 'power2.inOut' },
     {
       kind: 'orbit',
-      caption: 'North wells',
+      caption: NORTH_LABEL,
       areaId: 'north',
       target: north.target,
-      dist: 56,
+      dist: Math.hypot(north.position[0] - north.target[0], north.position[1] - north.target[1], north.position[2] - north.target[2]),
       elDeg: 38,
       fromAz: 10,
       toAz: 10 + 70,
       fov: 32,
       duration: 2.2,
     },
-    { kind: 'fly', caption: 'South wells', areaId: 'south', view: south, duration: 2.2, ease: 'power2.inOut' },
+    { kind: 'fly', caption: SOUTH_LABEL, areaId: 'south', view: south, duration: 2.2, ease: 'power2.inOut' },
     { kind: 'fly', caption: 'Whole field', areaId: 'aerial', view: aerial, duration: 4.2, ease: 'power2.inOut' },
   ];
 }
