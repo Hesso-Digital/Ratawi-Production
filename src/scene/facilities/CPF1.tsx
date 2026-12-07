@@ -4,7 +4,7 @@
  * a control building and a flare). Always lit; the oil glow around it responds
  * to flow progress elsewhere (FlowLines.tsx).
  */
-import { CPF_WORLD, heightAt } from '../world';
+import { CPF_WORLD, FACILITY_MODEL_SCALE, heightAt } from '../world';
 import { FACILITY_MATERIALS as M } from './materials';
 import { Flare } from './Flare';
 import { useFrame } from '@react-three/fiber';
@@ -99,7 +99,7 @@ export function CPF1() {
   const y = heightAt(cx, cz) + 0.02;
 
   return (
-    <group position={[cx, y, cz]}>
+    <group position={[cx, y, cz]} scale={FACILITY_MODEL_SCALE}>
       <mesh position={[0, 0.08, 0]} material={M.concrete} receiveShadow>
         <boxGeometry args={[14, 0.15, 11]} />
       </mesh>

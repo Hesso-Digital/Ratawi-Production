@@ -60,14 +60,14 @@ export function AnchoredTags() {
 
   return (
     <>
-      <SceneTag position={at(CPF_WORLD[0] - 1, CPF_WORLD[1] - 2.5, 4.2)} primary>
+      <SceneTag position={at(CPF_WORLD[0] - 0.5, CPF_WORLD[1] - 3, 3.2)} primary>
         <span className="k">CPF-1</span>
         <span className="v">
           {state.oil.toFixed(1)}
           <small>kbopd</small>
         </span>
       </SceneTag>
-      <SceneTag position={at(AG25_WORLD[0] - 1, AG25_WORLD[1], 3.8)} primary tone={state.gas > 0 ? 'amber' : undefined}>
+      <SceneTag position={at(AG25_WORLD[0] - 0.5, AG25_WORLD[1] + 1.2, 2.6)} primary tone={state.gas > 0 ? 'amber' : undefined}>
         <span className="k">AG-25</span>
         <span className="v">
           {state.gas > 0 ? (
@@ -84,7 +84,7 @@ export function AnchoredTags() {
         <span className="k">AGUP wells</span>
         <span className="v">{agupLabel}</span>
       </SceneTag>
-      <SceneTag position={at(EXPORT_LINE_WORLD[3][0], EXPORT_LINE_WORLD[3][1], 1.2)}>
+      <SceneTag position={at(EXPORT_LINE_WORLD[4][0], EXPORT_LINE_WORLD[4][1], 1.2)}>
         <span className="k">Export</span>
         <span className="v">
           {state.exportKbopd.toFixed(0)}

@@ -17,7 +17,7 @@ import { useMemo, useRef } from 'react';
 import { BufferAttribute, CatmullRomCurve3, Color, MeshStandardMaterial, TubeGeometry, Vector3, type BufferGeometry, type Mesh } from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { dayBlend, sceneSettings } from '../state/sceneSettings';
-import { AG25_WORLD, CPF_WORLD, EXPORT_LINE_WORLD, WORLD_WELLS, pathPoints } from './world';
+import { CPF_WORLD, EXPORT_LINE_WORLD, GAS_LINE_WORLD, WORLD_WELLS, pathPoints } from './world';
 import { createEnergyFlowMaterial, hdrVec, FLOW_GROUP_COUNT } from './shaders/energyFlow';
 import { useSceneClockRef } from './useSceneClock';
 import { focusGain } from './explore/areas';
@@ -119,7 +119,7 @@ export function FlowLines({ quality }: { quality: QualityProfile }) {
       });
     }
     const gas = curveFrom(
-      pathPoints([CPF_WORLD, [CPF_WORLD[0] + 2.2, CPF_WORLD[1] - 4.4], [AG25_WORLD[0] - 1.0, AG25_WORLD[1] + 3.0], AG25_WORLD], 0.55),
+      pathPoints(GAS_LINE_WORLD, 0.55),
     );
     lines.push({ curve: gas, len: gas.getLength(), group: G.gas, radius: 0.16, glow: 0.55, braids: 3, pipeColor: DAY_GOLD });
     const exp = curveFrom(pathPoints([CPF_WORLD, ...EXPORT_LINE_WORLD.slice(1)], 0.25));
