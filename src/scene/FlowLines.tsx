@@ -17,12 +17,11 @@ import { useMemo, useRef } from 'react';
 import { BufferAttribute, CatmullRomCurve3, Color, MeshStandardMaterial, TubeGeometry, Vector3, type BufferGeometry, type Mesh } from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { dayBlend, sceneSettings } from '../state/sceneSettings';
-import { AG25_WORLD, CPF_WORLD, EXPORT_LINE_WORLD, WORLD_WELLS, pathPoints } from './world';
+import { AGUP_PADS_WORLD, CPF_WORLD, EXPORT_LINE_WORLD, GAS_LINE_WORLD, WORLD_WELLS, pathPoints, zoneOf, type Vec2 } from './world';
 import { createEnergyFlowMaterial, hdrVec, FLOW_GROUP_COUNT } from './shaders/energyFlow';
 import { useSceneClockRef } from './useSceneClock';
 import { focusGain } from './explore/areas';
 import { exploreStore } from './explore/exploreStore';
-import { NORTH_WELL_NAMES, SOUTH_WELL_NAMES } from '../data/field';
 import type { QualityProfile } from './quality';
 
 const COL_OIL = new Color('#2fd4ff');
@@ -34,10 +33,12 @@ const COL_EXPORT_GOLD = new Color('#ffd27a');
 
 /** Group index per vertex: colour, progress and focus dimming are uniforms per group. */
 const G = { oilN: 0, oilS: 1, oilO: 2, agupN: 3, agupS: 4, agupO: 5, gas: 6, export: 7 } as const;
-const NORTH = new Set<string>(NORTH_WELL_NAMES);
-const SOUTH = new Set<string>(SOUTH_WELL_NAMES);
-const SAMPLE_NORTH = NORTH_WELL_NAMES[0];
-const SAMPLE_SOUTH = SOUTH_WELL_NAMES[0];
+
+/** Every gathering source: the wells layer (when present) plus the AGUP 2 pads, which carry the AGUP flow to CPF-1. */
+const FLOW_SOURCES: Array<{ world: Vec2; parentWorld: Vec2; agup: boolean }> = [
+  ...WORLD_WELLS.map((w) => ({ world: w.world, parentWorld: w.parentWorld, agup: w.kind === 'agup' })),
+  ...AGUP_PADS_WORLD.map((p) => ({ world: p.world, parentWorld: p.parentWorld, agup: true })),
+];
 
 const STEEL = new Color('#8b939b');
 const DAY_GOLD = new Color('#b8913a');
@@ -104,10 +105,10 @@ export function FlowLines({ quality }: { quality: QualityProfile }) {
       return seed / 233280;
     };
     const lines: Line[] = [];
-    for (const w of WORLD_WELLS) {
+    for (const w of FLOW_SOURCES) {
       const curve = curveFrom(pathPoints([w.world, w.parentWorld], 0.14));
-      const isAgup = w.kind === 'agup';
-      const zone = NORTH.has(w.name) ? 0 : SOUTH.has(w.name) ? 1 : 2;
+      const isAgup = w.agup;
+      const zone = zoneOf(w.world) === 'north' ? 0 : 1;
       lines.push({
         curve,
         len: curve.getLength(),
@@ -119,7 +120,7 @@ export function FlowLines({ quality }: { quality: QualityProfile }) {
       });
     }
     const gas = curveFrom(
-      pathPoints([CPF_WORLD, [CPF_WORLD[0] + 2.2, CPF_WORLD[1] - 4.4], [AG25_WORLD[0] - 1.0, AG25_WORLD[1] + 3.0], AG25_WORLD], 0.55),
+      pathPoints(GAS_LINE_WORLD, 0.55),
     );
     lines.push({ curve: gas, len: gas.getLength(), group: G.gas, radius: 0.16, glow: 0.55, braids: 3, pipeColor: DAY_GOLD });
     const exp = curveFrom(pathPoints([CPF_WORLD, ...EXPORT_LINE_WORLD.slice(1)], 0.25));
@@ -180,11 +181,11 @@ export function FlowLines({ quality }: { quality: QualityProfile }) {
     u.uOpacity.value = 1 - 0.3 * day;
     const areaId = exploreStore.get().areaId;
     const gains = u.uGain.value as number[];
-    gains[G.oilN] = focusGain(areaId, 'oil', SAMPLE_NORTH);
-    gains[G.oilS] = focusGain(areaId, 'oil', SAMPLE_SOUTH);
+    gains[G.oilN] = focusGain(areaId, 'oil', 'north');
+    gains[G.oilS] = focusGain(areaId, 'oil', 'south');
     gains[G.oilO] = focusGain(areaId, 'oil', undefined);
-    gains[G.agupN] = focusGain(areaId, 'agup', SAMPLE_NORTH);
-    gains[G.agupS] = focusGain(areaId, 'agup', SAMPLE_SOUTH);
+    gains[G.agupN] = focusGain(areaId, 'agup', 'north');
+    gains[G.agupS] = focusGain(areaId, 'agup', 'south');
     gains[G.agupO] = focusGain(areaId, 'agup', undefined);
     gains[G.gas] = focusGain(areaId, 'gas');
     gains[G.export] = focusGain(areaId, 'export');

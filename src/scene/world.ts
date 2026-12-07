@@ -4,14 +4,15 @@
  * height function from the approved design-3d prototype (design-3d/src/scene.js
  * heightAt), recalibrated to this field's extent.
  *
- * The concession vertices are the 8-vertex chamfered outline traced from the
- * official red-line photograph (aspect N/E ≈ 1.72). An official KML/SHP, if
- * it arrives, is swapped in field.ts; nothing else in this file needs to change.
- * See ceremonyConfig.ts OPEN_QUESTIONS.concessionShape / officialVector.
+ * The concession, CPF-1, AG-25, SPP and export line are the client GIS
+ * shapefiles (7 Dec 2026), baked into data/fieldGeo.ts at true scale.
  */
 import {
   AG25,
+  AG25_FOOTPRINT,
+  AGUP_PADS,
   CONCESSION,
+  CPF1_FOOTPRINT,
   CPF,
   EXPORT_LINE,
   parentOf,
@@ -23,7 +24,11 @@ import {
 import { demGreen, demHeightM, demWet } from './terrain/dem';
 import { DEM_CPF_M } from './terrain/demData';
 
-/** 1 grid unit ≈ 3.9 world units, so the ~20-unit-tall concession reads as ~78u. */
+/**
+ * 1 grid unit = 3.9 world units. With METRES_PER_WORLD_UNIT (290.9 m) that is
+ * 1134.51 m per grid unit, the true scale the 7 Dec GIS geometry is baked at,
+ * so the 31 km concession is about 106 world units north to south.
+ */
 export const WORLD_SCALE = 3.9;
 
 export type Vec2 = readonly [number, number];
@@ -41,6 +46,33 @@ export const AG25_WORLD = toWorld(AG25);
 export const CONCESSION_WORLD = toWorldList(CONCESSION);
 export const SPP_WORLD = toWorldList(SPP);
 export const EXPORT_LINE_WORLD = toWorldList(EXPORT_LINE);
+/** True-scale CPF-1 fence line and AG-25 plot (7 Dec GIS files). */
+export const CPF1_FOOTPRINT_WORLD = toWorldList(CPF1_FOOTPRINT);
+export const AG25_FOOTPRINT_WORLD = toWorldList(AG25_FOOTPRINT);
+
+/**
+ * The facility models are drawn larger than life so they read from the
+ * whole-field camera, but only so much: at 0.3 the CPF-1 model (4.7 x 3.8
+ * units, about 1.35 x 1.1 km) is about 1.5 times its real fence line, the
+ * AG-25 model keeps a clear gap from it at its true position 1.36 km south,
+ * and the nearest AGUP 2 pad (Pad H, 1 km west) stays clear of both.
+ */
+export const FACILITY_MODEL_SCALE = 0.3;
+
+/** Model extents (x, height, z) in world units after FACILITY_MODEL_SCALE. Used for hit boxes and camera occluders. */
+export const CPF_MODEL_SIZE: readonly [number, number, number] = [15.5 * FACILITY_MODEL_SCALE, 7.3 * FACILITY_MODEL_SCALE, 12.7 * FACILITY_MODEL_SCALE];
+export const AG25_MODEL_SIZE: readonly [number, number, number] = [11.2 * FACILITY_MODEL_SCALE, 5.4 * FACILITY_MODEL_SCALE, 7.9 * FACILITY_MODEL_SCALE];
+
+/** CPF-1 flare stack, south-west corner of the CPF-1 model (model space -6.4, 4.6). */
+export const CPF_FLARE_WORLD: Vec2 = [CPF_WORLD[0] - 6.4 * FACILITY_MODEL_SCALE, CPF_WORLD[1] + 4.6 * FACILITY_MODEL_SCALE];
+
+/** Gas line CPF-1 to AG-25: out of the south-west of CPF-1, then straight into AG-25. */
+export const GAS_LINE_WORLD: Vec2[] = [
+  CPF_WORLD,
+  [CPF_WORLD[0] - 0.4, CPF_WORLD[1] + CPF_MODEL_SIZE[2] / 2 + 0.4],
+  [AG25_WORLD[0] + 0.3, AG25_WORLD[1] - AG25_MODEL_SIZE[2] / 2 - 0.4],
+  AG25_WORLD,
+];
 
 export type WorldWell = Well & { world: Vec2; parentWorld: Vec2 };
 
@@ -55,6 +87,49 @@ function buildWorldWells(): WorldWell[] {
 export const WORLD_WELLS = buildWorldWells();
 export const AGUP_WELLS = WORLD_WELLS.filter((w) => w.kind === 'agup');
 export const ONLINE_WELLS = WORLD_WELLS.filter((w) => w.kind === 'online');
+
+export type WorldPad = {
+  name: string;
+  phase: '2A' | '2B';
+  /** Pad centroid on the ground. */
+  world: Vec2;
+  /** True-scale pad outline. */
+  footprint: Vec2[];
+  /** AGUP flowlines run from each pad straight to CPF-1. */
+  parentWorld: Vec2;
+};
+
+/** AGUP 2 pads C to O: the AGUP highlight, the AGUP camera jump and the AGUP online switch all use these. */
+export const AGUP_PADS_WORLD: WorldPad[] = AGUP_PADS.map((p) => ({
+  name: p.name,
+  phase: p.phase,
+  world: toWorld([p.x, p.y]),
+  footprint: toWorldList(p.footprint),
+  parentWorld: CPF_WORLD,
+}));
+
+/** Ground points that stand for "AGUP" in camera framing and tags: the pads, plus any AGUP-kind wells. */
+export const AGUP_POINTS: Vec2[] = [...AGUP_PADS_WORLD.map((p) => p.world), ...AGUP_WELLS.map((w) => w.world)];
+
+export type FieldZone = 'north' | 'south';
+
+/** North and South are split at CPF-1's northing (world z grows to the south). */
+export function zoneOf(world: Vec2): FieldZone {
+  return world[1] < CPF_WORLD[1] ? 'north' : 'south';
+}
+
+/** Everything a North / South jump should frame: wells when there are any, AGUP pads always. */
+export function zonePoints(zone: FieldZone): Vec2[] {
+  const wells = WORLD_WELLS.filter((w) => zoneOf(w.world) === zone).map((w) => w.world);
+  const pads = AGUP_PADS_WORLD.filter((p) => zoneOf(p.world) === zone).map((p) => p.world);
+  return [...wells, ...pads];
+}
+
+/** Concession part on one side of CPF-1's northing, for when a zone has nothing else to frame. */
+export function concessionZoneBounds(zone: FieldZone) {
+  const b = polygonBounds(CONCESSION_WORLD);
+  return zone === 'north' ? { ...b, maxZ: CPF_WORLD[1] } : { ...b, minZ: CPF_WORLD[1] };
+}
 
 // ---------------------------------------------------------------------------
 // Terrain height field, ported from design-3d/src/scene.js (mulberry32 noise +

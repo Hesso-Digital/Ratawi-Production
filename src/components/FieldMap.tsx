@@ -245,7 +245,7 @@ export function FieldMap({
     <section className="panel map-panel" data-entrance>
       <div className="map-heading">
         <div className="eyebrow">Ratawi concession</div>
-        <div className="meta">Isometric schematic  ·  25 online  ·  7 AGUP  ·  CPF-1  ·  AG-25</div>
+        <div className="meta">Isometric schematic  ·  AGUP 2 pads C to O  ·  CPF-1  ·  AG-25</div>
       </div>
       <svg
         className="field-svg"

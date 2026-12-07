@@ -5,19 +5,29 @@
  * Live values are read from the same SceneState the HUD shows.
  */
 import {
+  AG25_MODEL_SIZE,
   AG25_WORLD,
+  AGUP_PADS_WORLD,
+  AGUP_POINTS,
   AGUP_WELLS,
+  CONCESSION_WORLD,
+  CPF_FLARE_WORLD,
+  CPF_MODEL_SIZE,
   CPF_WORLD,
   EXPORT_LINE_WORLD,
+  FACILITY_MODEL_SCALE,
+  GAS_LINE_WORLD,
   ONLINE_WELLS,
   SPP_WORLD,
   WORLD_WELLS,
+  concessionZoneBounds,
   heightAt,
   pathPoints,
   polygonBounds,
+  zonePoints,
+  type FieldZone,
   type Vec2,
 } from '../world';
-import { NORTH_WELL_NAMES, SOUTH_WELL_NAMES } from '../../data/field';
 import { cameraAt, type CameraState, type SceneState } from '../ceremonyTimeline';
 import { GAS_MIN_TO_OPERATE_MMSCFD, TARGET_KBOPD } from '../../data/defaults';
 import { WELLS as WELL_CONFIG } from '../../data/ceremonyConfig';
@@ -93,24 +103,42 @@ function wellAsset(w: (typeof WORLD_WELLS)[number]): InspectAsset {
 
 const cpfCenter = ground(CPF_WORLD);
 const ag25Center = ground(AG25_WORLD);
-const flareCenter = ground([CPF_WORLD[0] - 6.4, CPF_WORLD[1] + 4.6]);
+const flareCenter = ground(CPF_FLARE_WORLD);
 
 const exportPath = pathPoints([CPF_WORLD, ...EXPORT_LINE_WORLD.slice(1)], 0.25) as V3[];
-const exportEnd = EXPORT_LINE_WORLD[EXPORT_LINE_WORLD.length - 1];
 const exportMid = exportPath[Math.floor(exportPath.length / 2)];
-const gasPath = pathPoints(
-  [CPF_WORLD, [CPF_WORLD[0] + 2.2, CPF_WORLD[1] - 4.4], [AG25_WORLD[0] - 1.0, AG25_WORLD[1] + 3.0], AG25_WORLD],
-  0.55,
-) as V3[];
+const exportBounds = polygonBounds(EXPORT_LINE_WORLD);
+/** The whole 29.8 km line CPF-1 to PS1, seen from the south-west. */
+const EXPORT_CAMERA: CameraState = frameFrom(
+  ground([(exportBounds.minX + exportBounds.maxX) / 2, (exportBounds.minZ + exportBounds.maxZ) / 2], 0),
+  Math.max(60, (exportBounds.maxX - exportBounds.minX) * 1.15),
+  38,
+  40,
+  32,
+);
+const gasPath = pathPoints(GAS_LINE_WORLD, 0.55) as V3[];
 const gatheringPaths = ONLINE_WELLS.map((w) => pathPoints([w.world, w.parentWorld], 0.14) as V3[]);
-const agupPaths = AGUP_WELLS.map((w) => pathPoints([w.world, w.parentWorld], 0.14) as V3[]);
+const agupPaths = [...AGUP_PADS_WORLD, ...AGUP_WELLS].map((w) => pathPoints([w.world, w.parentWorld], 0.14) as V3[]);
 
 function centroid(points: readonly Vec2[]): Vec2 {
   const sx = points.reduce((s, p) => s + p[0], 0);
   const sz = points.reduce((s, p) => s + p[1], 0);
-  return [sx / points.length, sz / points.length];
+  const n = points.length || 1;
+  return [sx / n, sz / n];
 }
-const agupCentroid = ground(centroid(AGUP_WELLS.map((w) => w.world)));
+const agupCentroid = ground(centroid(AGUP_POINTS));
+const agupBounds = polygonBounds(AGUP_POINTS.length ? AGUP_POINTS : [CPF_WORLD]);
+/**
+ * AGUP is a field-wide highlight: the 13 AGUP 2 pads spread about 6 km east
+ * to west and 14 km north to south, so frame their bounding box from the west.
+ */
+const AGUP_HIGHLIGHT_CAMERA: CameraState = frameFrom(
+  ground([(agupBounds.minX + agupBounds.maxX) / 2, (agupBounds.minZ + agupBounds.maxZ) / 2]),
+  Math.max(60, Math.max(agupBounds.maxX - agupBounds.minX, agupBounds.maxZ - agupBounds.minZ) * 1.9),
+  40,
+  22,
+  30,
+);
 const sppBounds = polygonBounds(SPP_WORLD);
 const sppCenter = ground(centroid(SPP_WORLD));
 
@@ -120,10 +148,10 @@ export const FACILITY_ASSETS: InspectAsset[] = [
     name: 'CPF-1',
     role: 'Central processing facility · separation, storage and export',
     center: cpfCenter,
-    radius: 8,
-    hit: { type: 'box', size: [15.5, 7.3, 12.7] },
-    // From the north-west so AG-25 (south-west of CPF-1) does not stand in front.
-    view: frameFrom([cpfCenter[0] + 0.5, cpfCenter[1] + 1.2, cpfCenter[2]], 30, 30, -40),
+    radius: 8 * FACILITY_MODEL_SCALE,
+    hit: { type: 'box', size: [...CPF_MODEL_SIZE] },
+    // From the north-west so AG-25 (south of CPF-1) does not stand in front.
+    view: frameFrom([cpfCenter[0] + 0.3, cpfCenter[1] + 0.6, cpfCenter[2]], 12, 30, -40),
     status: (s) =>
       s.oil >= TARGET_KBOPD - 1e-6
         ? { label: 'Above 120 AGUP target', tone: 'gold' }
@@ -143,9 +171,10 @@ export const FACILITY_ASSETS: InspectAsset[] = [
     name: 'AG-25',
     role: 'Associated gas plant · compression and dehydration',
     center: ag25Center,
-    radius: 6,
-    hit: { type: 'box', size: [11.2, 5.4, 7.9] },
-    view: frameFrom([ag25Center[0], ag25Center[1] + 1.2, ag25Center[2]], 24, 30, 35),
+    radius: 6 * FACILITY_MODEL_SCALE,
+    hit: { type: 'box', size: [...AG25_MODEL_SIZE] },
+    // From the south-west so CPF-1 stands behind AG-25, not in front of it.
+    view: frameFrom([ag25Center[0], ag25Center[1] + 0.6, ag25Center[2]], 10, 30, 35),
     status: (s) =>
       gasOperating(s)
         ? { label: 'Operating', tone: 'gas' }
@@ -163,9 +192,9 @@ export const FACILITY_ASSETS: InspectAsset[] = [
     name: 'CPF-1 flare',
     role: 'Flare stack · pilot lit, safe relief for CPF-1',
     center: flareCenter,
-    radius: 2,
-    hit: { type: 'cylinder', radius: 1.2, height: 7 },
-    view: frameFrom([flareCenter[0], flareCenter[1] + 3, flareCenter[2]], 14, 18, 40, 34),
+    radius: 1,
+    hit: { type: 'cylinder', radius: 0.6, height: 3.5 },
+    view: frameFrom([flareCenter[0], flareCenter[1] + 1.5, flareCenter[2]], 9, 18, 40, 34),
     status: () => ({ label: 'Pilot lit', tone: 'ok' }),
     rows: (s) => [
       { k: 'Gas routed to AG-25', v: f0(s.gas), unit: 'MMscfd' },
@@ -177,9 +206,9 @@ export const FACILITY_ASSETS: InspectAsset[] = [
     name: 'Gas line to AG-25',
     role: 'Associated gas pipeline · CPF-1 to AG-25',
     center: gasPath[Math.floor(gasPath.length / 2)],
-    radius: 6,
+    radius: 3,
     hit: { type: 'tubes', paths: [gasPath], radius: 0.7 },
-    view: frameFrom(gasPath[Math.floor(gasPath.length / 2)], 26, 40, 30),
+    view: frameFrom(gasPath[Math.floor(gasPath.length / 2)], 16, 40, 30),
     status: (s) => (s.gasFlow > 0.05 ? { label: 'Flowing', tone: 'gas' } : { label: 'Standby', tone: 'standby' }),
     rows: (s) => [
       { k: 'Gas flow', v: f0(s.gas), unit: 'MMscfd' },
@@ -191,9 +220,9 @@ export const FACILITY_ASSETS: InspectAsset[] = [
     name: 'Export line',
     role: 'Crude export pipeline · CPF-1 to the export tie-in',
     center: exportMid,
-    radius: 12,
+    radius: 40,
     hit: { type: 'tubes', paths: [exportPath], radius: 0.8 },
-    view: frameFrom(exportMid, 48, 34, 40),
+    view: EXPORT_CAMERA,
     status: () => ({ label: 'Exporting · metered', tone: 'ok' }),
     rows: (s) => [
       { k: 'Oil export', v: f1(s.exportKbopd), unit: 'kbopd' },
@@ -218,11 +247,11 @@ export const FACILITY_ASSETS: InspectAsset[] = [
   {
     id: 'agup-lines',
     name: 'AGUP flowlines',
-    role: 'New flowlines from the 7 AGUP wells to CPF-1',
+    role: 'New flowlines from the 13 AGUP 2 pads (C to O) to CPF-1',
     center: agupCentroid,
     radius: 22,
     hit: { type: 'tubes', paths: agupPaths, radius: 0.45 },
-    view: frameFrom(agupCentroid, 70, 48, 20, 30),
+    view: AGUP_HIGHLIGHT_CAMERA,
     status: (s) =>
       s.agupFlow > 0.95 ? { label: 'Flowing', tone: 'gold' } : s.agupFlow > 0 ? { label: 'Filling', tone: 'gold' } : { label: 'Ready', tone: 'standby' },
     rows: (s) => [
@@ -237,31 +266,83 @@ export const FACILITY_ASSETS: InspectAsset[] = [
     center: sppCenter,
     radius: Math.max(sppBounds.maxX - sppBounds.minX, sppBounds.maxZ - sppBounds.minZ) / 2,
     hit: { type: 'box', size: [sppBounds.maxX - sppBounds.minX, 1.2, sppBounds.maxZ - sppBounds.minZ] },
-    view: frameFrom(sppCenter, 48, 44, 15, 32),
+    view: frameFrom(sppCenter, Math.max(70, Math.max(sppBounds.maxX - sppBounds.minX, sppBounds.maxZ - sppBounds.minZ) * 3), 48, 15, 32),
     status: () => ({ label: 'In service', tone: 'info' }),
-    rows: () => [{ k: 'Footprint', v: 'North of CPF-1' }],
+    rows: () => [{ k: 'Footprint', v: 'North-east of CPF-1' }],
   },
 ];
 
 export const WELL_ASSETS: InspectAsset[] = WORLD_WELLS.map(wellAsset);
 
-export const ALL_ASSETS: InspectAsset[] = [...FACILITY_ASSETS, ...WELL_ASSETS];
+function padAsset(p: (typeof AGUP_PADS_WORLD)[number]): InspectAsset {
+  const center = ground(p.world);
+  return {
+    id: padAssetId(p.name),
+    name: p.name,
+    role: `AGUP ${p.phase === '2A' ? '2A' : '2B'} well pad · flowline to CPF-1`,
+    center,
+    radius: 1.4,
+    hit: { type: 'cylinder', radius: 1.4, height: 2 },
+    view: frameFrom([center[0], center[1] + 0.4, center[2]], 12, 34, 30),
+    status: (s) =>
+      s.agupIgnite >= 2 ? { label: 'Online', tone: 'gold' } : s.agupIgnite >= 1 ? { label: 'Opening', tone: 'gold' } : { label: 'Ready', tone: 'standby' },
+    rows: (s) => [
+      { k: 'Phase', v: `AGUP ${p.phase}` },
+      { k: 'Flow to CPF-1', v: s.agupIgnite >= 2 ? 'Flowing' : 'Ready' },
+    ],
+  };
+}
+
+export function padAssetId(name: string): string {
+  return `pad-${name.replace(/^Pad\s+/i, '')}`;
+}
+
+export const PAD_ASSETS: InspectAsset[] = AGUP_PADS_WORLD.map(padAsset);
+
+export const ALL_ASSETS: InspectAsset[] = [...FACILITY_ASSETS, ...WELL_ASSETS, ...PAD_ASSETS];
 
 const BY_ID = new Map(ALL_ASSETS.map((a) => [a.id, a]));
 export function assetById(id: string | null | undefined): InspectAsset | undefined {
   return id ? BY_ID.get(id) : undefined;
 }
 
-const northWells = WORLD_WELLS.filter((w) => (NORTH_WELL_NAMES as readonly string[]).includes(w.name));
-const southWells = WORLD_WELLS.filter((w) => (SOUTH_WELL_NAMES as readonly string[]).includes(w.name));
-const northCenter = ground(centroid(northWells.map((w) => w.world)));
-const southCenter = ground(centroid(southWells.map((w) => w.world)));
+/**
+ * North / South jumps frame everything in that half of the field (split at
+ * CPF-1's northing): its wells and AGUP pads. With no wells on the
+ * field-outline release they frame the pads; a half with nothing in it falls
+ * back to that half of the concession.
+ */
+function zoneCamera(zone: FieldZone, azDeg: number): CameraState {
+  const pts = zonePoints(zone);
+  const b = pts.length ? polygonBounds(pts) : concessionZoneBounds(zone);
+  const c = ground([(b.minX + b.maxX) / 2, (b.minZ + b.maxZ) / 2]);
+  const extent = Math.max(b.maxX - b.minX, b.maxZ - b.minZ);
+  return frameFrom([c[0], c[1] + 1, c[2]], Math.max(48, extent * 2.2), 42, azDeg, 32);
+}
 
-/** Wide aerial used for Whole field; pulled a little higher and more north for the elongated outline. */
-const WHOLE_FIELD_CAMERA: CameraState = { position: [-110, 90, 40], target: [0, 0, -6], fov: 30 };
+/** Labels follow what the jump frames: wells once the wells layer is on, otherwise the field half. */
+export const NORTH_LABEL = WORLD_WELLS.length ? 'North wells' : 'North field';
+export const SOUTH_LABEL = WORLD_WELLS.length ? 'South wells' : 'South field';
+export const AGUP_LABEL = 'AGUP pads';
 
-/** AGUP is a field-wide highlight, not a fly-to of the (scattered) well centroid. */
-const AGUP_HIGHLIGHT_CAMERA: CameraState = { position: [-96, 94, 52], target: [2, 0, 4], fov: 30 };
+const concessionBounds = polygonBounds(CONCESSION_WORLD);
+
+/**
+ * Wide aerial used for Whole field, from the west like before. The target is
+ * the real concession's bounding-box centre nudged toward the camera so the
+ * 31 km outline fills the frame without clipping its north or south ends.
+ */
+const WHOLE_FIELD_TARGET: V3 = [
+  (concessionBounds.minX + concessionBounds.maxX) / 2 - 4,
+  0,
+  (concessionBounds.minZ + concessionBounds.maxZ) / 2 - 2,
+];
+const WHOLE_FIELD_CAMERA: CameraState = {
+  position: [WHOLE_FIELD_TARGET[0] - 121, 101, WHOLE_FIELD_TARGET[2] + 50],
+  target: WHOLE_FIELD_TARGET,
+  fov: 30,
+};
+
 
 export type ViewPreset = {
   id: string;
@@ -276,11 +357,11 @@ export const VIEW_PRESETS: ViewPreset[] = [
   { id: 'aerial', key: '1', label: 'Whole field', camera: WHOLE_FIELD_CAMERA, flySeconds: 1.6 },
   { id: 'cpf1', key: '2', label: 'CPF-1', camera: FACILITY_ASSETS[0].view, flySeconds: 1.5 },
   { id: 'ag25', key: '3', label: 'AG-25', camera: FACILITY_ASSETS[1].view, flySeconds: 1.5 },
-  { id: 'agup', key: '4', label: 'AGUP wells', camera: AGUP_HIGHLIGHT_CAMERA, flySeconds: 1.6 },
-  { id: 'export', key: '5', label: 'Export', camera: frameFrom(ground(exportEnd, 0), 52, 32, 40, 32), flySeconds: 1.5 },
+  { id: 'agup', key: '4', label: AGUP_LABEL, camera: AGUP_HIGHLIGHT_CAMERA, flySeconds: 1.6 },
+  { id: 'export', key: '5', label: 'Export', camera: EXPORT_CAMERA, flySeconds: 1.5 },
   { id: 'spp', key: '6', label: 'SPP', camera: FACILITY_ASSETS.find((a) => a.id === 'spp')!.view, flySeconds: 1.5 },
-  { id: 'north', key: '7', label: 'North wells', camera: frameFrom([northCenter[0], northCenter[1] + 1, northCenter[2]], 56, 42, 10, 32), flySeconds: 1.5 },
-  { id: 'south', key: '8', label: 'South wells', camera: frameFrom([southCenter[0], southCenter[1] + 1, southCenter[2]], 56, 42, 30, 32), flySeconds: 1.5 },
+  { id: 'north', key: '7', label: NORTH_LABEL, camera: zoneCamera('north', 10), flySeconds: 1.5 },
+  { id: 'south', key: '8', label: SOUTH_LABEL, camera: zoneCamera('south', 30), flySeconds: 1.5 },
 ];
 
 export function presetById(id: string): ViewPreset | undefined {
@@ -296,6 +377,6 @@ export function relatedKpis(id: string | null | undefined): KpiId[] {
   if (id === 'gathering') return ['oil', 'wells'];
   if (id === 'agup-lines') return ['wells', 'oil'];
   if (id === 'spp') return [];
-  if (id.startsWith('well-')) return ['wells', 'oil'];
+  if (id.startsWith('well-') || id.startsWith('pad-')) return ['wells', 'oil'];
   return [];
 }

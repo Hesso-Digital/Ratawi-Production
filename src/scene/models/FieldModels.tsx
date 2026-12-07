@@ -7,12 +7,13 @@
 import { useFrame } from '@react-three/fiber';
 import { Suspense, useEffect, useMemo, useRef, type ReactNode } from 'react';
 import { Color, InstancedMesh, Matrix4, Mesh, Object3D, type Material, type PointLight } from 'three';
-import { AG25_WORLD, CPF_WORLD, EXPORT_LINE_WORLD, WORLD_WELLS, heightAt } from '../world';
+import { AG25_WORLD, CPF_WORLD, EXPORT_LINE_WORLD, FACILITY_MODEL_SCALE, WORLD_WELLS, heightAt } from '../world';
 import { useSceneClockRef } from '../useSceneClock';
 import { dayBlend } from '../../state/sceneSettings';
 import { hdr } from '../shaders/materials';
 import { CPF1 } from '../facilities/CPF1';
 import { AG25 } from '../facilities/AG25';
+import { AgupPads } from '../AgupPads';
 import { Wells } from '../Wells';
 import type { QualityProfile } from '../quality';
 import { ModelBoundary } from './ModelBoundary';
@@ -91,7 +92,7 @@ function CPF1Glb({ shadows }: { shadows: boolean }) {
   });
 
   return (
-    <group position={[cx, y, cz]}>
+    <group position={[cx, y, cz]} scale={FACILITY_MODEL_SCALE}>
       <primitive object={root} />
       <pointLight ref={lightRef} color={SODIUM} intensity={14} distance={18} decay={1.4} position={[-1.5, 3.2, 0.5]} />
     </group>
@@ -124,7 +125,7 @@ function AG25Glb({ shadows }: { shadows: boolean }) {
   });
 
   return (
-    <group position={[ax, y, az]}>
+    <group position={[ax, y, az]} scale={FACILITY_MODEL_SCALE}>
       <primitive object={root} />
       <pointLight ref={lightRef} color={SODIUM} intensity={9} distance={13} decay={1.4} position={[0, 2.8, 0]} />
     </group>
@@ -231,13 +232,14 @@ export function FieldFacilities({ quality }: { quality: QualityProfile }) {
       </Slot>
       {/* The detailed wellheads add ~280k triangles across 32 wells; the low profile
           (?quality=low, laptops) keeps the light procedural wells. */}
-      {quality.id === 'low' ? (
+      {WORLD_WELLS.length === 0 ? null : quality.id === 'low' ? (
         <Wells quality={quality} />
       ) : (
         <Slot name="wellhead" fallback={<Wells quality={quality} />}>
           {hasFieldModel('wellhead_agup') ? <WellsGlb quality={quality} /> : <Wells quality={quality} />}
         </Slot>
       )}
+      <AgupPads />
       <Slot name="export_marker" fallback={null}>
         <ExportMarkersGlb shadows={quality.shadows} />
       </Slot>

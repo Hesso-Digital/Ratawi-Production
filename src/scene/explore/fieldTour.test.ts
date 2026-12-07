@@ -75,8 +75,8 @@ describe('tour shots', () => {
     expect(captions).toMatch(/AGUP/);
     expect(captions).toMatch(/SPP/);
     expect(captions).toMatch(/Export/);
-    expect(captions).toMatch(/North wells/);
-    expect(captions).toMatch(/South wells/);
+    expect(captions).toMatch(/North (wells|field)/);
+    expect(captions).toMatch(/South (wells|field)/);
     const areas = new Set(buildTourShots().map((s) => s.areaId));
     for (const id of ['aerial', 'cpf1', 'ag25', 'agup', 'export', 'spp', 'north', 'south']) {
       expect(areas.has(id)).toBe(true);
