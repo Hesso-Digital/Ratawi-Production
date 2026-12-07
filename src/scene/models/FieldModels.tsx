@@ -14,6 +14,7 @@ import { hdr } from '../shaders/materials';
 import { CPF1 } from '../facilities/CPF1';
 import { AG25 } from '../facilities/AG25';
 import { AgupPads } from '../AgupPads';
+import { WellsLayerMarkers } from '../WellsLayerMarkers';
 import { Wells } from '../Wells';
 import type { QualityProfile } from '../quality';
 import { ModelBoundary } from './ModelBoundary';
@@ -240,6 +241,7 @@ export function FieldFacilities({ quality }: { quality: QualityProfile }) {
         </Slot>
       )}
       <AgupPads />
+      <WellsLayerMarkers />
       <Slot name="export_marker" fallback={null}>
         <ExportMarkersGlb shadows={quality.shadows} />
       </Slot>

@@ -1,13 +1,33 @@
 import { describe, expect, it } from 'vitest';
 import { WELLS } from '../data/field';
+import { WELLS_LAYER_CONFIG } from '../data/wellsLayerConfig';
+import { AGUP1_PADS_WORLD, DISPOSAL_WELLS_WORLD, zoneOf } from './world';
 import { AG25_MODEL_SIZE, AG25_WORLD, AGUP_PADS_WORLD, AGUP_POINTS, AGUP_WELLS, CONCESSION_WORLD, CPF_MODEL_SIZE, CPF_WORLD, EXPORT_LINE_WORLD, heightAt, inPolygon, METRES_PER_WORLD_UNIT, ONLINE_WELLS, SPP_WORLD, toWorld, WORLD_WELLS } from './world';
 
 describe('world.ts', () => {
-  it('shows no wells on the field-outline release; the old model AGUP wells RT-60 to RT-72 are gone', () => {
-    expect(WORLD_WELLS.length).toBe(0);
-    expect(ONLINE_WELLS.length).toBe(0);
+  it('draws the 45 existing RT wells from the ALL_Wellpads sheet (default wellSet all45); no model AGUP wells', () => {
+    expect(WELLS_LAYER_CONFIG.wellSet).toBe('all45');
+    expect(WORLD_WELLS.length).toBe(45);
+    expect(ONLINE_WELLS.length).toBe(45);
     expect(AGUP_WELLS.length).toBe(0);
     expect(WORLD_WELLS.some((w) => /^RT-(6\d|7\d)$/.test(w.name))).toBe(false);
+    for (const w of WORLD_WELLS) expect(inPolygon(w.world[0], w.world[1], CONCESSION_WORLD), w.name).toBe(true);
+    // RT-30 sits 1.02 km west and 0.48 km north of the CPF-1 centroid in the sheet.
+    const rt30 = WORLD_WELLS.find((w) => w.name === 'RT-30')!;
+    expect((rt30.world[0] - CPF_WORLD[0]) * METRES_PER_WORLD_UNIT).toBeCloseTo(700111.3814 - 701141.13, -1);
+    expect((CPF_WORLD[1] - rt30.world[1]) * METRES_PER_WORLD_UNIT).toBeCloseTo(3383597.6872 - 3383119.24, -1);
+  });
+
+  it('splits the wells North / South at the CPF-1 northing: 21 north, 24 south', () => {
+    expect(WORLD_WELLS.filter((w) => zoneOf(w.world) === 'north').length).toBe(21);
+    expect(WORLD_WELLS.filter((w) => zoneOf(w.world) === 'south').length).toBe(24);
+  });
+
+  it('carries the 13 AGUP 1 pads and the 8 unconfirmed DD disposal wells (flag defaults on)', () => {
+    expect(AGUP1_PADS_WORLD.length).toBe(13);
+    expect(WELLS_LAYER_CONFIG.showDisposalWells).toBe(true);
+    expect(DISPOSAL_WELLS_WORLD.map((d) => d.name)).toEqual(['DD01', 'DD02', 'DD03', 'DD04', 'DD05', 'DD06', 'DD07', 'DD08']);
+    for (const d of DISPOSAL_WELLS_WORLD) expect(inPolygon(d.world[0], d.world[1], CONCESSION_WORLD), d.name).toBe(true);
   });
 
   it('carries the 13 AGUP 2 pads C to O from the client data, all inside the concession', () => {

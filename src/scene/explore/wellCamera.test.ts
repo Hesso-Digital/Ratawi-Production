@@ -2,14 +2,12 @@ import { describe, expect, it } from 'vitest';
 import { WELLS } from '../../data/field';
 import { AGUP_PADS_WORLD, toWorld } from '../world';
 import {
-  CPF_KEEP_OUT,
   CPF_MESH_BOX,
   azimuthTowardOffset,
   facilityOccluders,
   occluderAwareView,
   pointInsideBoxXZ,
   segmentHitsBoxXZ,
-  wellClearsCpfKeepOut,
   wellInspectView,
 } from './wellCamera';
 
@@ -48,11 +46,12 @@ describe('wellCamera', () => {
     }
   });
 
-  it('no ceremony well sits inside the CPF-1 keep-out', () => {
+  it('no surveyed well sits inside the CPF-1 or AG-25 model', () => {
+    // Real positions: RT-15 and RT-21 are about 1 km from CPF-1, inside the old
+    // 2-unit keep-out margin but clear of both facility models.
     for (const well of WELLS) {
       const world = toWorld([well.x, well.y]);
-      expect(wellClearsCpfKeepOut(world), well.name).toBe(true);
-      expect(pointInsideBoxXZ(world[0], world[1], CPF_KEEP_OUT), well.name).toBe(false);
+      for (const box of facilityOccluders()) expect(pointInsideBoxXZ(world[0], world[1], box), well.name).toBe(false);
     }
   });
 });

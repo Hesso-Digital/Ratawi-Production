@@ -10,10 +10,12 @@
 import {
   AG25,
   AG25_FOOTPRINT,
+  AGUP1_PADS,
   AGUP_PADS,
   CONCESSION,
   CPF1_FOOTPRINT,
   CPF,
+  DISPOSAL_WELLS,
   EXPORT_LINE,
   parentOf,
   SPP,
@@ -110,6 +112,12 @@ export const AGUP_PADS_WORLD: WorldPad[] = AGUP_PADS.map((p) => ({
 
 /** Ground points that stand for "AGUP" in camera framing and tags: the pads, plus any AGUP-kind wells. */
 export const AGUP_POINTS: Vec2[] = [...AGUP_PADS_WORLD.map((p) => p.world), ...AGUP_WELLS.map((w) => w.world)];
+
+export type WorldPoint = { name: string; world: Vec2 };
+/** Existing AGUP 1 pads, ground markers only. */
+export const AGUP1_PADS_WORLD: WorldPoint[] = AGUP1_PADS.map((p) => ({ name: p.name, world: toWorld([p.x, p.y]) }));
+/** UNCONFIRMED DD01 to DD08 disposal wells (see wellsLayerConfig.ts). */
+export const DISPOSAL_WELLS_WORLD: WorldPoint[] = DISPOSAL_WELLS.map((p) => ({ name: p.name, world: toWorld([p.x, p.y]) }));
 
 export type FieldZone = 'north' | 'south';
 

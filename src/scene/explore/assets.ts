@@ -8,6 +8,7 @@ import {
   AG25_MODEL_SIZE,
   AG25_WORLD,
   AGUP_PADS_WORLD,
+  DISPOSAL_WELLS_WORLD,
   AGUP_POINTS,
   AGUP_WELLS,
   CONCESSION_WORLD,
@@ -299,7 +300,28 @@ export function padAssetId(name: string): string {
 
 export const PAD_ASSETS: InspectAsset[] = AGUP_PADS_WORLD.map(padAsset);
 
-export const ALL_ASSETS: InspectAsset[] = [...FACILITY_ASSETS, ...WELL_ASSETS, ...PAD_ASSETS];
+function disposalAsset(p: (typeof DISPOSAL_WELLS_WORLD)[number]): InspectAsset {
+  const center = ground(p.world);
+  return {
+    id: `dd-${p.name}`,
+    name: p.name,
+    role: 'AGUP 2 water disposal well · location unconfirmed',
+    center,
+    radius: 0.8,
+    hit: { type: 'cylinder', radius: 0.8, height: 1.4 },
+    view: frameFrom([center[0], center[1] + 0.3, center[2]], 10, 34, 30),
+    status: () => ({ label: 'Unconfirmed', tone: 'standby' }),
+    rows: () => [
+      { k: 'Location', v: 'Unconfirmed (client GIS)' },
+      { k: 'Service', v: 'Produced water disposal' },
+    ],
+  };
+}
+
+/** UNCONFIRMED DD01 to DD08; empty when showDisposalWells is off. */
+export const DISPOSAL_ASSETS: InspectAsset[] = DISPOSAL_WELLS_WORLD.map(disposalAsset);
+
+export const ALL_ASSETS: InspectAsset[] = [...FACILITY_ASSETS, ...WELL_ASSETS, ...PAD_ASSETS, ...DISPOSAL_ASSETS];
 
 const BY_ID = new Map(ALL_ASSETS.map((a) => [a.id, a]));
 export function assetById(id: string | null | undefined): InspectAsset | undefined {
