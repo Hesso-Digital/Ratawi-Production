@@ -5,8 +5,8 @@ const IDLE_MS = 3500;
 
 /**
  * Dims the hall HUD after a short idle, and restores it on hover, pointer,
- * wheel or key interaction. Camera motion and exploded view should call
- * sceneSettings.requestHudDim('motion' | 'exploded') themselves; this hook
+ * wheel or key interaction. Camera motion and the ribbon view should call
+ * sceneSettings.requestHudDim('motion' | 'ribbon') themselves; this hook
  * only owns the idle / user-hold reasons.
  */
 export function useHudAutoDim() {

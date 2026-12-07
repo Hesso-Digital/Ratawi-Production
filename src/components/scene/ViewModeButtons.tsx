@@ -1,18 +1,9 @@
 /**
- * Exploded layers and 3D production ribbon buttons, in the compass button
- * group. Pressing the lit one again returns to the field.
+ * 3D production ribbon button, in the compass button group. Pressing it again
+ * returns to the field. (The exploded layers view was cut on 7 Dec 2026.)
  */
 import { useViewMode } from '../../state/sceneSettings';
 import '../../styles/showpiece.css';
-
-function LayersIcon() {
-  return (
-    <svg viewBox="0 0 24 24" width={16} height={16} aria-hidden="true">
-      <path d="M12 3 3 7.5 12 12l9-4.5z" fill="currentColor" />
-      <path d="m3 12 9 4.5 9-4.5M3 16.5 12 21l9-4.5" fill="none" stroke="currentColor" strokeWidth={1.7} strokeLinejoin="round" />
-    </svg>
-  );
-}
 
 function RibbonIcon() {
   return (
@@ -27,18 +18,6 @@ export function ViewModeButtons() {
   const { viewMode, toggleViewMode } = useViewMode();
   return (
     <>
-      <button
-        type="button"
-        className="scene-toggle"
-        data-view-control="exploded"
-        aria-label={viewMode === 'exploded' ? 'Close exploded layers view' : 'Exploded layers view'}
-        aria-pressed={viewMode === 'exploded'}
-        data-state={viewMode === 'exploded' ? 'active' : undefined}
-        title="Exploded layers"
-        onClick={() => toggleViewMode('exploded')}
-      >
-        <LayersIcon />
-      </button>
       <button
         type="button"
         className="scene-toggle"

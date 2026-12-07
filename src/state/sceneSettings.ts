@@ -1,28 +1,29 @@
 /**
- * Viewer scene settings: Day / Night and Flows on / off.
+ * Viewer scene settings. The look is fixed: Night, with flows always on (the
+ * Day / Night and Flows toggles and the exploded layers view were cut on
+ * 7 Dec 2026). What is left to switch is the 3D production ribbon view.
  *
  * Tiny external store (no React context needed), persisted in localStorage
  * and mirrored across tabs/windows (audience screen + /operator) with its own
  * BroadcastChannel. The corner menu can call the same API:
  *
- *   const { mode, setMode, toggle } = useTimeOfDay();
- *   const { flows, setFlows, toggleFlows } = useFlows();
+ *   const { mode } = useTimeOfDay();      // always 'night'
+ *   const { flows } = useFlows();         // always true
  *   const { hudDimmed, setHudDimmed } = useHudFocus();
- *   const { viewMode, toggleViewMode } = useViewMode();   // 'field' | 'exploded' | 'ribbon'
+ *   const { viewMode, toggleViewMode } = useViewMode();   // 'field' | 'ribbon'
  *
- * The scene reads `dayBlend.value` (0 = night, 1 = day) every frame. It is
- * crossfaded with GSAP over ~1 s whenever the mode changes.
+ * The scene still reads `dayBlend.value` every frame; it stays 0 (night).
  */
 import { useSyncExternalStore } from 'react';
 import gsap from 'gsap';
 
 export type TimeOfDay = 'night' | 'day';
-/** Showpiece views: the normal field, the exploded glass layers, or the 3D production ribbon. */
-export type ViewMode = 'field' | 'exploded' | 'ribbon';
+/** Showpiece views: the normal field or the 3D production ribbon. */
+export type ViewMode = 'field' | 'ribbon';
 export type SceneSettings = { mode: TimeOfDay; flows: boolean; viewMode: ViewMode };
 
 function asViewMode(v: unknown): ViewMode {
-  return v === 'exploded' || v === 'ribbon' ? v : 'field';
+  return v === 'ribbon' ? v : 'field';
 }
 
 const STORAGE_KEY = 'ratawi.sceneSettings.v1';
@@ -33,13 +34,10 @@ function read(): SceneSettings {
   try {
     const raw = typeof localStorage !== 'undefined' ? localStorage.getItem(STORAGE_KEY) : null;
     if (!raw) return { ...DEFAULTS };
-    const parsed = JSON.parse(raw) as Partial<SceneSettings>;
-    return {
-      mode: parsed.mode === 'day' ? 'day' : 'night',
-      flows: parsed.flows === false ? false : true,
-      // The view mode is a live presentation choice; a reload starts on the field.
-      viewMode: 'field',
-    };
+    // Night and flows on are fixed, whatever an older build stored; the view
+    // mode is a live presentation choice, so a reload starts on the field.
+    JSON.parse(raw);
+    return { ...DEFAULTS };
   } catch {
     return { ...DEFAULTS };
   }
@@ -48,25 +46,20 @@ function read(): SceneSettings {
 function fromUrl(base: SceneSettings): SceneSettings {
   if (typeof window === 'undefined') return base;
   const p = new URLSearchParams(window.location.search);
-  const tod = p.get('tod');
-  const flows = p.get('flows');
-  return {
-    mode: tod === 'day' || tod === 'night' ? tod : base.mode,
-    flows: flows === '0' || flows === 'off' ? false : flows === '1' || flows === 'on' ? true : base.flows,
-    viewMode: p.has('view') ? asViewMode(p.get('view')) : base.viewMode,
-  };
+  // ?tod= and ?flows= are ignored now: the look is fixed Night with flows on.
+  return { ...base, viewMode: p.has('view') ? asViewMode(p.get('view')) : base.viewMode };
 }
 
 let state: SceneSettings = fromUrl(read());
 const listeners = new Set<() => void>();
 
 /**
- * Ephemeral HUD dim for cinematic focus (tour, exploded view, camera motion,
+ * Ephemeral HUD dim for cinematic focus (tour, ribbon view, camera motion,
  * idle). Not persisted and not mirrored across tabs, so a refresh always
  * restores the full HUD. `setHudDimmed` stays the simple on/off used by the
  * field tour; other features should prefer requestHudDim / releaseHudDim.
  */
-export type HudDimReason = 'tour' | 'exploded' | 'ribbon' | 'motion' | 'idle';
+export type HudDimReason = 'tour' | 'ribbon' | 'motion' | 'idle';
 const hudReasons = new Set<HudDimReason>();
 let hudHold = false;
 
@@ -77,8 +70,7 @@ function hudDimmedEffective() {
 /** Mutable crossfade value read by the scene in useFrame (0 night, 1 day). */
 export const dayBlend = { value: state.mode === 'day' ? 1 : 0 };
 
-/** Mutable 0→1 blends for the showpiece views, tweened with GSAP (~1.5 s) and read in useFrame. */
-export const explodeBlend = { value: state.viewMode === 'exploded' ? 1 : 0 };
+/** Mutable 0→1 blend for the ribbon view, tweened with GSAP (~1.5 s) and read in useFrame. */
 export const ribbonBlend = { value: state.viewMode === 'ribbon' ? 1 : 0 };
 export const VIEW_TRANSITION_S = 1.5;
 if (state.viewMode !== 'field') hudReasons.add(state.viewMode);
@@ -89,7 +81,7 @@ function getChannel() {
   channel = new BroadcastChannel(CHANNEL_NAME);
   channel.onmessage = (e: MessageEvent<SceneSettings>) => {
     if (e.data && (e.data.mode === 'day' || e.data.mode === 'night')) {
-      apply({ ...e.data, viewMode: asViewMode(e.data.viewMode) }, false);
+      apply({ ...state, viewMode: asViewMode(e.data.viewMode) }, false);
     }
   };
   return channel;
@@ -112,15 +104,9 @@ function apply(next: SceneSettings, broadcast: boolean) {
   } catch {
     /* private mode: keep in memory */
   }
-  if (prev.mode !== state.mode) {
-    gsap.killTweensOf(dayBlend);
-    gsap.to(dayBlend, { value: state.mode === 'day' ? 1 : 0, duration: 1, ease: 'power2.inOut' });
-  }
   if (prev.viewMode !== state.viewMode) {
-    gsap.killTweensOf(explodeBlend);
     gsap.killTweensOf(ribbonBlend);
     const ease = 'power3.inOut';
-    gsap.to(explodeBlend, { value: state.viewMode === 'exploded' ? 1 : 0, duration: VIEW_TRANSITION_S, ease });
     gsap.to(ribbonBlend, { value: state.viewMode === 'ribbon' ? 1 : 0, duration: VIEW_TRANSITION_S, ease });
     // The HUD steps back while a showpiece view is up.
     if (prev.viewMode !== 'field') sceneSettings.releaseHudDim(prev.viewMode);
@@ -139,10 +125,6 @@ export const sceneSettings = {
     syncDom();
     return () => listeners.delete(l);
   },
-  setMode: (mode: TimeOfDay) => apply({ ...state, mode }, true),
-  toggle: () => apply({ ...state, mode: state.mode === 'day' ? 'night' : 'day' }, true),
-  setFlows: (flows: boolean) => apply({ ...state, flows }, true),
-  toggleFlows: () => apply({ ...state, flows: !state.flows }, true),
   setViewMode: (viewMode: ViewMode) => apply({ ...state, viewMode }, true),
   /** Press the same view again to go back to the field. */
   toggleViewMode: (viewMode: Exclude<ViewMode, 'field'>) =>
@@ -150,7 +132,7 @@ export const sceneSettings = {
   getHudDimmed: () => hudDimmedEffective(),
   setHudDimmed(next: boolean) {
     // Field tour uses this as a simple lock. Map it to the 'tour' reason so
-    // idle / motion / exploded can stack without clobbering each other.
+    // idle / motion / ribbon can stack without clobbering each other.
     if (next) hudReasons.add('tour');
     else hudReasons.delete('tour');
     syncDom();
@@ -188,12 +170,12 @@ function useSettings() {
 
 export function useTimeOfDay() {
   const { mode } = useSettings();
-  return { mode, setMode: sceneSettings.setMode, toggle: sceneSettings.toggle };
+  return { mode };
 }
 
 export function useFlows() {
   const { flows } = useSettings();
-  return { flows, setFlows: sceneSettings.setFlows, toggleFlows: sceneSettings.toggleFlows };
+  return { flows };
 }
 
 export function useHudFocus() {

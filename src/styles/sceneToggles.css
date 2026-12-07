@@ -86,8 +86,8 @@
   }
 }
 
-/* Dim the hall HUD while cinematic focus is on (tour, motion, exploded, idle).
-   Compass and the Day/Night, Flows and Play/Stop cluster stay usable.
+/* Dim the hall HUD while cinematic focus is on (tour, motion, ribbon, idle).
+   Compass and the Play/Stop and ribbon cluster stay usable.
    Hover/interaction clears the dim via useHudFocus (pointer-events stay off
    the faded panels so the 3D view remains clickable until the HUD returns). */
 :root[data-hud-dimmed='on'] .reveal-hud > *:not(.reveal-compass),

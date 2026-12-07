@@ -35,9 +35,7 @@ import { SceneToggles } from '../components/scene/SceneToggles';
 import { AreaFocusHighlight } from './explore/AreaFocusHighlight';
 import { useAdaptiveDpr } from '../hooks/useAdaptiveDpr';
 import { useViewMode } from '../state/sceneSettings';
-import { LayerLift } from './showpiece/LayerLift';
 import { FacilityFootprints } from './FacilityFootprints';
-import { ExplodedLayers } from './showpiece/ExplodedLayers';
 import { ProductionRibbon3D } from './showpiece/ProductionRibbon3D';
 import { ViewModeDirector } from './showpiece/ViewModeDirector';
 
@@ -62,7 +60,7 @@ export function NightRevealCanvas({
 }) {
   const profile = QUALITY_PROFILES[quality];
   const dpr = useAdaptiveDpr(profile.dpr);
-  /** Exploded layers / production ribbon: field-level tags and markers step aside. */
+  /** Production ribbon: field-level tags and markers step aside. */
   const showpiece = useViewMode().viewMode !== 'field';
   const [frameloop] = useState<'always'>('always');
 
@@ -96,15 +94,10 @@ export function NightRevealCanvas({
         <FieldTerrain quality={profile} />
         <ConcessionPentagon />
         <FacilityFootprints />
-        <LayerLift layer="surface">
-          <SppSolar />
-          <FieldFacilities quality={profile} />
-        </LayerLift>
-        <LayerLift layer="network">
-          <FlowLines quality={profile} />
-        </LayerLift>
+        <SppSolar />
+        <FieldFacilities quality={profile} />
+        <FlowLines quality={profile} />
         <MilestoneShockwave quality={profile} />
-        <ExplodedLayers quality={profile} />
         <ProductionRibbon3D quality={profile} />
         <ViewModeDirector enabled={!locked} />
         {showpiece ? null : showRibbon ? <ProductionRibbon /> : <AnchoredTags />}

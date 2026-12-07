@@ -1,5 +1,5 @@
 /**
- * Cinematic field tour: a Play control beside Day/Night starts a guided
+ * Cinematic field tour: a Play control beside the compass starts a guided
  * camera flight around the hall field and plays the oil timeline in sync. The viewer can cut it short at any
  * time by touching the map or the 3D model; the camera stays where it is.
  *
