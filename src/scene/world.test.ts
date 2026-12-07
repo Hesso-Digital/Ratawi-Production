@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { WELLS } from '../data/field';
-import { AG25_WORLD, AGUP_WELLS, CONCESSION_WORLD, CPF_WORLD, EXPORT_LINE_WORLD, heightAt, inPolygon, ONLINE_WELLS, SPP_WORLD, toWorld, WORLD_WELLS } from './world';
+import { AG25_MODEL_SIZE, AG25_WORLD, AGUP_WELLS, CONCESSION_WORLD, CPF_MODEL_SIZE, CPF_WORLD, EXPORT_LINE_WORLD, heightAt, inPolygon, METRES_PER_WORLD_UNIT, ONLINE_WELLS, SPP_WORLD, toWorld, WORLD_WELLS } from './world';
 
 describe('world.ts', () => {
   it('keeps the well counts from field.ts: 25 online + 7 AGUP = 32', () => {
@@ -66,7 +66,7 @@ describe('world.ts', () => {
     expect(rt10!.y).toBe(3.6);
   });
 
-  it('keeps every asset inside the Ratawi concession with room to spare', () => {
+  it('keeps the wells, CPF-1 and AG-25 inside the real concession; SPP and the export line follow the GIS files', () => {
     const margin = 4; // world units (about 1 grid) from the red line
     const inside = ([x, z]: readonly [number, number]) =>
       inPolygon(x, z, CONCESSION_WORLD) && edgeDistance(x, z) >= margin;
@@ -85,8 +85,24 @@ describe('world.ts', () => {
     for (const w of WORLD_WELLS) expect(inside(w.world), w.name).toBe(true);
     expect(inside(CPF_WORLD)).toBe(true);
     expect(inside(AG25_WORLD)).toBe(true);
-    for (const p of SPP_WORLD) expect(inside(p), `SPP ${p}`).toBe(true);
-    for (const p of EXPORT_LINE_WORLD) expect(inside(p), `export ${p}`).toBe(true);
+    // SPP (05 SPP_PV_SHP) straddles the east boundary, north-east of CPF-1.
+    const sppIn = SPP_WORLD.filter(([x, z]) => inPolygon(x, z, CONCESSION_WORLD)).length;
+    expect(sppIn).toBeGreaterThan(0);
+    expect(sppIn).toBeLessThan(SPP_WORLD.length);
+    // The export line (06) leaves CPF-1 inside the concession and ends at PS1, about 25 km east, outside it.
+    const [sx, sz] = EXPORT_LINE_WORLD[0];
+    const [ex, ez] = EXPORT_LINE_WORLD[EXPORT_LINE_WORLD.length - 1];
+    expect(Math.hypot(sx - CPF_WORLD[0], sz - CPF_WORLD[1])).toBeLessThan(2);
+    expect(inPolygon(ex, ez, CONCESSION_WORLD)).toBe(false);
+    expect(ex * METRES_PER_WORLD_UNIT).toBeGreaterThan(24000);
+  });
+
+  it('places AG-25 at its surveyed spot, about 1.36 km south of CPF-1, clear of the CPF-1 model', () => {
+    const [dx, dz] = [AG25_WORLD[0] - CPF_WORLD[0], AG25_WORLD[1] - CPF_WORLD[1]];
+    expect(dz * METRES_PER_WORLD_UNIT).toBeGreaterThan(1250);
+    expect(dz * METRES_PER_WORLD_UNIT).toBeLessThan(1450);
+    expect(Math.abs(dx) * METRES_PER_WORLD_UNIT).toBeLessThan(500);
+    expect(dz - CPF_MODEL_SIZE[2] / 2 - AG25_MODEL_SIZE[2] / 2).toBeGreaterThan(0.3);
   });
 
   it('places RT-60 north of CPF-1, not east of it', () => {

@@ -7,7 +7,7 @@
 import { useFrame } from '@react-three/fiber';
 import { useMemo, useRef } from 'react';
 import { Color, Mesh, MeshBasicMaterial } from 'three';
-import { AG25_WORLD, heightAt } from '../world';
+import { AG25_WORLD, FACILITY_MODEL_SCALE, heightAt } from '../world';
 import { hdr } from '../shaders/materials';
 import { useSceneClockRef } from '../useSceneClock';
 import { FACILITY_MATERIALS as M } from './materials';
@@ -58,7 +58,7 @@ export function AG25() {
   };
 
   return (
-    <group position={[ax, y, az]}>
+    <group position={[ax, y, az]} scale={FACILITY_MODEL_SCALE}>
       <mesh position={[0, 0.08, 0]} material={M.concrete} receiveShadow>
         <boxGeometry args={[10, 0.15, 7.5]} />
       </mesh>

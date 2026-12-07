@@ -17,8 +17,6 @@ import {
   MeshBasicMaterial,
   MeshStandardMaterial,
   Object3D,
-  ShapeUtils,
-  Vector2,
 } from 'three';
 import { SPP_WORLD, heightAt, inPolygon, polygonBounds } from './world';
 
@@ -58,19 +56,34 @@ function panelRows() {
   return rows;
 }
 
-/** Ground-hugging fill so the SPP reads as a blue area, not only an outline. */
+/**
+ * Ground-hugging fill so the SPP reads as a blue area, not only an outline.
+ * The real plant straddles the concession's east boundary, where the ground
+ * starts following the DEM, so the fill is a fine grid of cells (each corner
+ * on heightAt) rather than a few big triangles that would sink into the relief.
+ */
 function areaGeometry() {
-  const pts = SPP_WORLD.map(([x, z]) => new Vector2(x, z));
-  const faces = ShapeUtils.triangulateShape(pts, []);
+  const STEP = 0.6;
+  const { minX, maxX, minZ, maxZ } = polygonBounds(SPP_WORLD);
+  const pos: number[] = [];
+  const idx: number[] = [];
+  const vert = (x: number, z: number) => {
+    pos.push(x, heightAt(x, z) + 0.05, z);
+    return pos.length / 3 - 1;
+  };
+  for (let z = minZ; z < maxZ; z += STEP) {
+    for (let x = minX; x < maxX; x += STEP) {
+      if (!inPolygon(x + STEP / 2, z + STEP / 2, SPP_WORLD)) continue;
+      const a = vert(x, z);
+      const b = vert(x + STEP, z);
+      const c = vert(x + STEP, z + STEP);
+      const d = vert(x, z + STEP);
+      idx.push(a, b, c, a, c, d);
+    }
+  }
   const geo = new BufferGeometry();
-  const pos = new Float32Array(pts.length * 3);
-  pts.forEach((p, i) => {
-    pos[i * 3] = p.x;
-    pos[i * 3 + 1] = heightAt(p.x, p.y) + 0.05;
-    pos[i * 3 + 2] = p.y;
-  });
-  geo.setAttribute('position', new BufferAttribute(pos, 3));
-  geo.setIndex(faces.flat());
+  geo.setAttribute('position', new BufferAttribute(new Float32Array(pos), 3));
+  geo.setIndex(idx);
   geo.computeVertexNormals();
   return geo;
 }

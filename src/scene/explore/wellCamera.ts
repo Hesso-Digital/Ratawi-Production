@@ -4,7 +4,7 @@
  * well from the plant and walks around in 15° steps if the look-ray would
  * pass through a facility box.
  */
-import { AG25_WORLD, CPF_WORLD, type Vec2 } from '../world';
+import { AG25_MODEL_SIZE, AG25_WORLD, CPF_MODEL_SIZE, CPF_WORLD, type Vec2 } from '../world';
 import type { CameraState } from '../ceremonyTimeline';
 
 export type V3 = [number, number, number];
@@ -12,15 +12,15 @@ export type V3 = [number, number, number];
 export type BoxXZ = { cx: number; cz: number; hx: number; hz: number };
 
 /** CPF-1 hit box from FACILITY_ASSETS, XZ half-extents. */
-export const CPF_MESH_BOX: BoxXZ = { cx: 0, cz: 0, hx: 15.5 / 2, hz: 12.7 / 2 };
+export const CPF_MESH_BOX: BoxXZ = { cx: 0, cz: 0, hx: CPF_MODEL_SIZE[0] / 2, hz: CPF_MODEL_SIZE[2] / 2 };
 
 /** Mesh plus ~2 world units of clearance; wells on the surface count as clear. */
-export const CPF_KEEP_OUT: BoxXZ = { cx: 0, cz: 0, hx: 15.5 / 2 + 2, hz: 12.7 / 2 + 2 };
+export const CPF_KEEP_OUT: BoxXZ = { cx: 0, cz: 0, hx: CPF_MODEL_SIZE[0] / 2 + 2, hz: CPF_MODEL_SIZE[2] / 2 + 2 };
 
 export function facilityOccluders(): BoxXZ[] {
   return [
-    { cx: CPF_WORLD[0], cz: CPF_WORLD[1], hx: 15.5 / 2, hz: 12.7 / 2 },
-    { cx: AG25_WORLD[0], cz: AG25_WORLD[1], hx: 11.2 / 2, hz: 7.9 / 2 },
+    { cx: CPF_WORLD[0], cz: CPF_WORLD[1], hx: CPF_MODEL_SIZE[0] / 2, hz: CPF_MODEL_SIZE[2] / 2 },
+    { cx: AG25_WORLD[0], cz: AG25_WORLD[1], hx: AG25_MODEL_SIZE[0] / 2, hz: AG25_MODEL_SIZE[2] / 2 },
   ];
 }
 

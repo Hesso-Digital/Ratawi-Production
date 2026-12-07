@@ -2,69 +2,54 @@
  * Field geometry traced from Gulmira's 16 Nov 2026 map references
  * (official red concession outline, SPP / CPF-1 satellite, and the wells
  * photograph). Grid: +x east, +y south, origin reference CPF-1 at [6.2, 6.5].
- * The 3D scene is a compressed schematic (see WORLD_SCALE in world.ts);
- * relative bearings and the concession aspect follow the photographs.
+ * Facilities and the concession are true scale from the 7 Dec GIS files (below);
+ * the wells are still the photo-based ceremony subset until the wells pass.
  *
  * Open questions for the client (names, RT-10, pentagon wording, AG-25 seat,
  * export heading) live in src/data/ceremonyConfig.ts OPEN_QUESTIONS so an
  * answer can be swapped later without hunting through this file.
  */
 
+import {
+  GEO_AG25_CENTROID,
+  GEO_AG25_FOOTPRINT,
+  GEO_CONCESSION,
+  GEO_CPF1_FOOTPRINT,
+  GEO_EXPORT_LINE,
+  GEO_SPP,
+  type GeoGrid,
+} from './fieldGeo';
+
 export type Pt = { x: number; y: number };
 export type Grid = [number, number];
 
-export const CPF: Grid = [6.2, 6.5];
-/** Beside CPF-1, south-west. Unconfirmed against the maps; see OPEN_QUESTIONS.ag25Position. */
-export const AG25: Grid = [4.5, 8.7];
+const grids = (list: readonly GeoGrid[]): Grid[] => list.map(([x, y]) => [x, y]);
 
 /**
- * Official red-line photograph is an elongated 8-vertex chamfered outline, not
- * a circle and not a 5-gon. See OPEN_QUESTIONS.concessionShape.
- *
- * 25 Nov 2026 (BA review): the traced outline (aspect N/E 1.72) is stretched
- * north to south by 1.17 and east to west by 1.04 about its centroid, so it
- * reads as elongated as Gulmira's original map (aspect about 1.94), and it is
- * moved 3.8 grid east and 0.8 south so every asset sits inside the line: all
- * 32 wells, CPF-1, AG-25, the SPP solar farm and the export corridor, with at
- * least 1.4 grid (about 5.5 world units) to spare. Asset positions are
- * unchanged, so camera shots, highlights and clicks keep their targets.
+ * 7 Dec 2026: the concession, CPF-1, AG-25, SPP and the export pipeline come
+ * from the client GIS shapefiles (Ar-Ratawi Project / UTM 38N), baked into
+ * fieldGeo.ts by scripts/geo/bake_field_geometry.py. The grid is now true
+ * scale: 1 grid unit = 1134.51 m, origin CPF-1 footprint centroid at [6.2, 6.5].
  */
-export const CONCESSION: Grid[] = [
-  [2.898, -6.706],
-  [12.335, -5.918],
-  [14.083, -2.904],
-  [14.083, 12.301],
-  [10.704, 18.199],
-  [2.316, 18.33],
-  [1.15, 13.349],
-  [1.337, -2.642],
-];
+export const CPF: Grid = [6.2, 6.5];
+/** AG-25 plot centroid (04 AG25): about 400 m west and 1.36 km south of CPF-1. */
+export const AG25: Grid = [GEO_AG25_CENTROID[0], GEO_AG25_CENTROID[1]];
 
-/** SPP footprint from the satellite (stepped rectangle, western bay, northern step). Centroid ≈ 3.2 km east, 7.2 km north of CPF-1. */
-export const SPP: Grid[] = [
-  [5.986, 0.083],
-  [5.986, 1.366],
-  [7.098, 1.366],
-  [7.098, 1.794],
-  [12.147, 1.794],
-  [12.66, 0.853],
-  [12.318, -0.858],
-  [10.606, -1.457],
-  [9.58, -1.457],
-  [9.58, -0.687],
-  [7.526, -0.687],
-  [7.526, 0.083],
-];
+/** Real CPF-1 fence line and AG-25 plot, drawn on the ground under the models. */
+export const CPF1_FOOTPRINT: Grid[] = grids(GEO_CPF1_FOOTPRINT);
+export const AG25_FOOTPRINT: Grid[] = grids(GEO_AG25_FOOTPRINT);
 
-/** Indicative export corridor (SE from south of CPF-1). Heading is visual only; see OPEN_QUESTIONS.exportHeading. */
-export const EXPORT_LINE: Grid[] = [
-  [6.2, 6.5],
-  [6.414, 7.356],
-  [8.211, 8.725],
-  [9.58, 9.923],
-  [10.606, 11.463],
-  [10.949, 12.832],
-];
+/** TTE concession boundary (01 TTE_Concession), 8 vertices, 425.8 km2, about 16 km by 31 km. */
+export const CONCESSION: Grid[] = grids(GEO_CONCESSION);
+
+/** SPP solar PV plant (05 SPP_PV_SHP), north-east of CPF-1 across the east boundary. */
+export const SPP: Grid[] = grids(GEO_SPP);
+
+/**
+ * 24 inch export pipeline CPF-1 to PS1, as built 31 Aug 2026 (06), about
+ * 29.8 km, leaving CPF-1 to the south then running east past the concession.
+ */
+export const EXPORT_LINE: Grid[] = grids(GEO_EXPORT_LINE);
 
 export const EXPORT_END: Grid = EXPORT_LINE[EXPORT_LINE.length - 1];
 

@@ -77,8 +77,8 @@ export type AreaMarker = {
  */
 export const AREA_MARKERS: AreaMarker[] = [
   { id: 'aerial', key: '1', label: 'Whole field', position: ground(field[0], field[1] - 8, 14) },
-  { id: 'cpf1', key: '2', label: 'CPF-1', position: ground(CPF_WORLD[0] - 2, CPF_WORLD[1] - 10, 10) },
-  { id: 'ag25', key: '3', label: 'AG-25', position: ground(AG25_WORLD[0] - 8, AG25_WORLD[1], 8) },
+  { id: 'cpf1', key: '2', label: 'CPF-1', position: ground(CPF_WORLD[0] - 1, CPF_WORLD[1] - 5, 7) },
+  { id: 'ag25', key: '3', label: 'AG-25', position: ground(AG25_WORLD[0] - 4, AG25_WORLD[1] + 1, 5) },
   { id: 'agup', key: '4', label: 'AGUP wells', position: ground(agupCentroid[0] + 4, agupCentroid[1], 12) },
   { id: 'export', key: '5', label: 'Export', position: ground(exportMid[0], exportMid[1], 8) },
   { id: 'spp', key: '6', label: 'SPP', position: ground(sppCentroid[0], sppCentroid[1], 8) },
@@ -126,11 +126,11 @@ export function areaFootprint(areaId: string | null | undefined): AreaFootprint 
   }
   if (areaId === 'cpf1') {
     const [x, z] = CPF_WORLD;
-    return { kind: 'ellipse', id: areaId, cx: x, cz: z, rx: 18, rz: 16, y: heightAt(x, z) + 0.4 };
+    return { kind: 'ellipse', id: areaId, cx: x, cz: z, rx: 9, rz: 8, y: heightAt(x, z) + 0.4 };
   }
   if (areaId === 'ag25') {
     const [x, z] = AG25_WORLD;
-    return { kind: 'ellipse', id: areaId, cx: x, cz: z, rx: 14, rz: 14, y: heightAt(x, z) + 0.4 };
+    return { kind: 'ellipse', id: areaId, cx: x, cz: z, rx: 7, rz: 7, y: heightAt(x, z) + 0.4 };
   }
   if (areaId === 'agup') {
     return ellipseAround('agup', AGUP_WELLS.map((w) => w.world), 12);
