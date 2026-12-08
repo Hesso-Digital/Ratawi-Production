@@ -1,9 +1,11 @@
 /**
- * Discreet icon buttons beside the compass: Day / Night, Flows on / off,
+ * Discreet icon buttons beside the compass: Day / Night and Flows on / off
+ * (both hidden unless switched on under Admin settings in the three-dot menu),
  * and the field tour Play / Stop control. Day / Night and Flows drive
  * src/state/sceneSettings.ts, which the corner menu can also call.
  */
 import { useFlows, useTimeOfDay } from '../../state/sceneSettings';
+import { useAdminFeatures } from '../../state/adminFeatures';
 import { useFieldTour } from '../../scene/explore/fieldTour';
 import '../../styles/sceneToggles.css';
 import { ViewModeButtons } from './ViewModeButtons';
@@ -73,6 +75,7 @@ function StopIcon() {
 }
 
 export function SceneToggles() {
+  const { features } = useAdminFeatures();
   const { mode, toggle } = useTimeOfDay();
   const { flows, toggleFlows } = useFlows();
   const { playing, caption, toggle: toggleTour } = useFieldTour();
@@ -82,6 +85,7 @@ export function SceneToggles() {
   return (
     <>
     <div className="scene-toggles" role="group" aria-label="Scene view">
+      {features.dayNight ? (
       <button
         type="button"
         className="scene-toggle"
@@ -92,6 +96,8 @@ export function SceneToggles() {
       >
         {mode === 'day' ? <SunIcon /> : <MoonIcon />}
       </button>
+      ) : null}
+      {features.flows ? (
       <button
         type="button"
         className="scene-toggle"
@@ -103,6 +109,7 @@ export function SceneToggles() {
       >
         <FlowIcon on={flows} />
       </button>
+      ) : null}
       <button
         type="button"
         className="scene-toggle"

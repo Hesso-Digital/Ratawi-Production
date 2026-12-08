@@ -15,6 +15,7 @@
  */
 import { useSyncExternalStore } from 'react';
 import gsap from 'gsap';
+import { adminFeatures, type AdminFeatures } from './adminFeatures';
 
 export type TimeOfDay = 'night' | 'day';
 /** Showpiece views: the normal field, the exploded glass layers, or the 3D production ribbon. */
@@ -57,7 +58,21 @@ function fromUrl(base: SceneSettings): SceneSettings {
   };
 }
 
-let state: SceneSettings = fromUrl(read());
+/**
+ * The admin switches (state/adminFeatures.ts) gate what can ever be on: with
+ * Day/Night hidden the look is fixed Night, with Flows hidden flows are off,
+ * and without the exploded view that mode cannot be entered. Saved settings and
+ * URL parameters are clamped the same way.
+ */
+function gate(s: SceneSettings, f: AdminFeatures = adminFeatures.get()): SceneSettings {
+  return {
+    mode: f.dayNight ? s.mode : 'night',
+    flows: f.flows ? s.flows : false,
+    viewMode: s.viewMode === 'exploded' && !f.exploded ? 'field' : s.viewMode,
+  };
+}
+
+let state: SceneSettings = gate(fromUrl(read()));
 const listeners = new Set<() => void>();
 
 /**
@@ -103,7 +118,8 @@ function syncDom() {
   document.documentElement.dataset.hudDimmed = hudDimmedEffective() ? 'on' : 'off';
 }
 
-function apply(next: SceneSettings, broadcast: boolean) {
+function apply(requested: SceneSettings, broadcast: boolean) {
+  const next = gate(requested);
   const prev = state;
   if (prev.mode === next.mode && prev.flows === next.flows && prev.viewMode === next.viewMode) return;
   state = { ...next };
@@ -181,6 +197,16 @@ export const sceneSettings = {
     listeners.forEach((l) => l());
   },
 };
+
+// Admin switches changing: clamp what is on now, and bring a feature that was just
+// switched on to life (Flows on starts the flows; the Day/Night toggle starts on Night).
+let lastAdmin = adminFeatures.get();
+adminFeatures.subscribe(() => {
+  const f = adminFeatures.get();
+  const flowsJustOn = f.flows && !lastAdmin.flows;
+  lastAdmin = f;
+  apply({ ...state, flows: flowsJustOn ? true : state.flows }, false);
+});
 
 function useSettings() {
   return useSyncExternalStore(sceneSettings.subscribe, sceneSettings.get, sceneSettings.get);

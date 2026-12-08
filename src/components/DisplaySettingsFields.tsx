@@ -1,5 +1,6 @@
 import { QUALITY_PROFILES } from '../scene/quality';
 import { useFlows, useTimeOfDay } from '../state/sceneSettings';
+import { useAdminFeatures } from '../state/adminFeatures';
 import type { DisplaySettings, Quality } from '../data/types';
 
 export function DisplaySettingsFields({
@@ -15,6 +16,7 @@ export function DisplaySettingsFields({
 }) {
   const { mode, setMode } = useTimeOfDay();
   const { flows, setFlows } = useFlows();
+  const { features } = useAdminFeatures();
 
   return (
     <div className="settings-fields">
@@ -28,6 +30,7 @@ export function DisplaySettingsFields({
           ))}
         </select>
       </label>
+      {features.dayNight ? (
       <div className="settings-switch-row">
         <span id="settings-tod-label">Day / Night</span>
         <div className="admin-toggle" role="group" aria-labelledby="settings-tod-label">
@@ -39,6 +42,8 @@ export function DisplaySettingsFields({
           </button>
         </div>
       </div>
+      ) : null}
+      {features.flows ? (
       <div className="settings-switch-row">
         <span id="settings-flows-label">Flows</span>
         <div className="admin-toggle" role="group" aria-labelledby="settings-flows-label">
@@ -50,6 +55,7 @@ export function DisplaySettingsFields({
           </button>
         </div>
       </div>
+      ) : null}
       <label className="op-check">
         <input
           type="checkbox"
