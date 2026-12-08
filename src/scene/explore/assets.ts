@@ -403,3 +403,9 @@ export function relatedKpis(id: string | null | undefined): KpiId[] {
   if (id.startsWith('well-') || id.startsWith('pad-')) return ['wells', 'oil'];
   return [];
 }
+
+/** Letter of an AGUP 2 pad asset ("Pad H" -> "H"), or null for any other asset. */
+export function padLetter(asset: InspectAsset | undefined): string | null {
+  if (!asset || !asset.id.startsWith('pad-')) return null;
+  return asset.name.replace(/^Pad\s+/i, '');
+}
