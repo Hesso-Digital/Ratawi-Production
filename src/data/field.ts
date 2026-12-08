@@ -81,6 +81,13 @@ export const WELLS: Well[] = GEO_RT_WELLS.filter((w) => WELLS_LAYER_CONFIG.wellS
   kind: 'online',
 }));
 
+/**
+ * How many existing RT / F wells the wells layer draws: 45 with wellSet
+ * 'all45', 22 with 'online25' (3 of the 25 online names are not in the client
+ * sheet). The dashboard "Wells online" figure uses this count (8 Dec 2026).
+ */
+export const DRAWN_WELL_COUNT = WELLS.length;
+
 export type FieldPoint = { name: string; x: number; y: number };
 
 /** Existing AGUP 1 pads PAD01 to PAD14 (no PAD13 in the data): flat gold markers under the RT wells. */

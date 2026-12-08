@@ -10,6 +10,7 @@ import {
   LIMITS,
   TARGET_KBOPD,
 } from './defaults';
+import { DRAWN_WELL_COUNT } from './field';
 import type { Snapshot } from './types';
 
 export type KpiId = 'oil' | 'wells' | 'export' | 'gas' | 'bsw' | 'salt' | 'efficiency';
@@ -54,9 +55,10 @@ export const KPIS: KpiDef[] = [
   {
     id: 'wells',
     label: 'Wells online',
-    unit: 'of 32',
+    unit: `of ${DRAWN_WELL_COUNT}`,
     decimals: 0,
-    value: (s) => s.wells,
+    // The drawn wells layer (client ALL_Wellpads sheet), not the ceremony snapshot count.
+    value: () => DRAWN_WELL_COUNT,
     sub: (s) => {
       const current = s.currentWells ?? 25;
       const extra = Math.max(0, Math.round(s.wells - current));

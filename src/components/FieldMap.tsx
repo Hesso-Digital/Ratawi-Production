@@ -162,8 +162,8 @@ function WellMark({ well, live }: { well: Well; live: boolean }) {
   const q = project(well.x, well.y);
   const agup = well.kind === 'agup';
   const r = agup ? 5.6 * U : 4.2 * U;
-  const fill = !agup ? '#2be7ff' : live ? '#f5d07a' : '#0e1820';
-  const stroke = !agup ? '#c0f8ff' : live ? '#ffe0a0' : '#f59e0b';
+  const fill = !agup ? '#ffc247' : live ? '#f5d07a' : '#0e1820';
+  const stroke = !agup ? '#ffe6a3' : live ? '#ffe0a0' : '#f59e0b';
   return (
     <g>
       {agup ? (
@@ -311,7 +311,7 @@ export function FieldMap({
             className="flow-line"
             d={pathFrom([[w.x, w.y], parentOf(w, online)])}
             fill="none"
-            stroke="#2be7ff"
+            stroke="#ffc247"
             strokeWidth={1.8 * U}
             strokeDasharray={`${4 * U} ${14 * U}`}
             opacity={0.85}
@@ -383,7 +383,7 @@ export function FieldMap({
       </svg>
       <div className="map-legend">
         <span className="legend-item">
-          <i style={{ background: '#2be7ff', boxShadow: '0 0 8px #2be7ff' }} />
+          <i style={{ background: '#ffc247', boxShadow: '0 0 8px #ffc247' }} />
           Online wells
         </span>
         <span className="legend-item">

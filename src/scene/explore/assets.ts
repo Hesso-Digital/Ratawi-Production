@@ -32,6 +32,7 @@ import {
 import { cameraAt, type CameraState, type SceneState } from '../ceremonyTimeline';
 import { GAS_MIN_TO_OPERATE_MMSCFD, TARGET_KBOPD } from '../../data/defaults';
 import { WELLS as WELL_CONFIG } from '../../data/ceremonyConfig';
+import { DRAWN_WELL_COUNT } from '../../data/field';
 import type { KpiId } from '../../data/kpis';
 import { frameFrom, wellInspectView } from './wellCamera';
 
@@ -86,7 +87,7 @@ function wellAsset(w: (typeof WORLD_WELLS)[number]): InspectAsset {
     hit: { type: 'cylinder', radius: 1.1, height: 2.4 },
     view: wellInspectView(center),
     status: (s) => {
-      if (!isAgup) return { label: 'Online', tone: 'ok' };
+      if (!isAgup) return { label: 'Online', tone: 'gold' };
       if (s.agupIgnite >= 2 && agupOnline(s)) return { label: 'Online', tone: 'gold' };
       if (s.agupIgnite >= 1) return { label: 'Opening', tone: 'gold' };
       return { label: 'Ready', tone: 'standby' };
@@ -95,7 +96,7 @@ function wellAsset(w: (typeof WORLD_WELLS)[number]): InspectAsset {
       const flowing = !isAgup || (s.agupIgnite >= 2 && agupOnline(s));
       return [
         { k: 'Average rate per well', v: flowing ? f1(perWell(s)) : '0.0', unit: 'kbopd' },
-        { k: 'Field wells online', v: f0(s.wells), unit: `of ${WELL_CONFIG.total}` },
+        { k: 'Field wells online', v: `${DRAWN_WELL_COUNT}`, unit: `of ${DRAWN_WELL_COUNT}` },
         { k: 'Flows to', v: 'CPF-1' },
       ];
     },
@@ -161,7 +162,7 @@ export const FACILITY_ASSETS: InspectAsset[] = [
           : { label: 'Receiving', tone: 'ok' },
     rows: (s) => [
       { k: 'Oil in', v: f1(s.oil), unit: 'kbopd' },
-      { k: 'Wells online', v: f0(s.wells), unit: `of ${WELL_CONFIG.total}` },
+      { k: 'Wells online', v: `${DRAWN_WELL_COUNT}`, unit: `of ${DRAWN_WELL_COUNT}` },
       { k: 'Oil export', v: f1(s.exportKbopd), unit: 'kbopd' },
       { k: 'Gas to AG-25', v: f0(s.gas), unit: 'MMscfd' },
       { k: 'Plant efficiency', v: f1(s.efficiency), unit: '%' },
