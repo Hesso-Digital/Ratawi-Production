@@ -24,7 +24,8 @@ import { useSceneClockRef } from './useSceneClock';
 import type { QualityProfile } from './quality';
 import { beamOpacityForDistance, mastWorldPosition, pinScaleForDistance } from './wellMast';
 
-const COL_OIL = new Color('#38d6ff');
+/** Existing RT / F wells are gold (Naresh, 8 Dec 2026), the same gold as the pads. */
+const COL_OIL = new Color('#ffc247');
 const COL_AGUP_IDLE = new Color('#ff9a2e');
 const COL_GOLD = new Color('#ffc247');
 

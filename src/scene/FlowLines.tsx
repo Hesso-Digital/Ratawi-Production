@@ -1,7 +1,7 @@
 /**
  * Every flowline in the field: well → parent → CPF-1 oil gathering, the CPF-1
  * → AG-25 gas pipe and the indicative export line, drawn as energy flows
- * (shaders/energyFlow.ts): cyan for the existing network, amber for the AGUP
+ * (shaders/energyFlow.ts): gold for the existing network, amber for the AGUP
  * wells and the gas to AG-25, bright cores with a crackling glow moving
  * downstream, and thin braided strands around each gathering line so the
  * network reads like rivers gathering into CPF-1 (concept 01).
@@ -24,7 +24,8 @@ import { focusGain } from './explore/areas';
 import { exploreStore } from './explore/exploreStore';
 import type { QualityProfile } from './quality';
 
-const COL_OIL = new Color('#2fd4ff');
+/** Gathering lines from the existing RT / F wells: gold, like the wells themselves (8 Dec 2026). */
+const COL_OIL = new Color('#ffc247');
 const COL_AGUP_IDLE = new Color('#ff8a1f');
 const COL_GOLD = new Color('#ffb63a');
 const COL_GAS = new Color('#ff9a2a');

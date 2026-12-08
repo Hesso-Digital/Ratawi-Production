@@ -156,10 +156,27 @@ function useInstancedParts(root: Object3D, count: number) {
   }, [root, count]);
 }
 
+/** Gold for the existing RT / F wells, matching the pads. */
+const WELL_GOLD = new Color('#ffc247');
+
 function WellSet({ name, wells, shadows }: { name: 'wellhead' | 'wellhead_agup'; wells: typeof WORLD_WELLS; shadows: boolean }) {
   const gltf = useFieldGLTF(name);
   useMarkLoaded(name);
-  const root = useMemo(() => cloneForScene(gltf.scene, { shadows }), [gltf, shadows]);
+  const root = useMemo(() => {
+    const r = cloneForScene(gltf.scene, { shadows });
+    if (name === 'wellhead') {
+      // Existing RT / F wells are gold (8 Dec 2026): recolour the GLB's cyan beacon and valve light.
+      for (const node of ['Beacon', 'ValveLight']) {
+        for (const m of emissiveUnder(r, node)) {
+          const base = (m.userData.base as Color | undefined) ?? m.color;
+          const strength = Math.max(base.r, base.g, base.b) || 1;
+          m.color.copy(WELL_GOLD).multiplyScalar(strength);
+          m.userData.base = m.color.clone();
+        }
+      }
+    }
+    return r;
+  }, [gltf, shadows, name]);
   const parts = useInstancedParts(root, wells.length);
   const group = useRef<Object3D>(null);
 
