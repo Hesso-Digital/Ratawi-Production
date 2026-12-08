@@ -1948,6 +1948,50 @@ button.reveal-compass:focus-visible {
   margin-bottom: 8px;
 }
 
+.admin-settings-note {
+  margin: 0 0 8px;
+  text-align: left;
+}
+
+.admin-feature-switch {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 7px 2px;
+  border: 0;
+  background: transparent;
+  color: var(--ratawi-muted);
+  cursor: pointer;
+  font: inherit;
+  text-align: left;
+}
+
+.admin-feature-label {
+  font-size: 12px;
+  letter-spacing: 0.04em;
+}
+
+.admin-feature-switch.on .admin-feature-label {
+  color: var(--ratawi-text);
+}
+
+.admin-feature-switch.on .agup-switch-track {
+  background: rgba(255, 179, 0, 0.2);
+  border-color: rgba(255, 179, 0, 0.7);
+}
+
+.admin-feature-switch.on .agup-switch-track i {
+  transform: translateX(14px);
+  background: #ffb300;
+  box-shadow: 0 0 10px rgba(255, 179, 0, 0.9);
+}
+
+.well-chip.static {
+  cursor: default;
+}
+
 .admin-wide {
   width: 100%;
   margin-top: 8px;

@@ -17,6 +17,8 @@ async function project(page: Page, id: string): Promise<Pt> {
 
 test('explore: orbit, viewpoints, inspect CPF-1 and a wellhead, cue returns to show', async ({ browser }) => {
   const context = await browser.newContext();
+  // Object drilldown is an admin switch, off by default; this test inspects objects.
+  await context.addInitScript(() => localStorage.setItem('ratawi.adminFeatures.v1', JSON.stringify({ drilldown: true })));
   const audience = await context.newPage();
   const errors: string[] = [];
   audience.on('pageerror', (e) => errors.push(e.message));
@@ -65,6 +67,7 @@ test('explore: orbit, viewpoints, inspect CPF-1 and a wellhead, cue returns to s
 });
 
 test('interactive data: KPI drawer, scrubber, well chip flies to the well in 3D', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('ratawi.adminFeatures.v1', JSON.stringify({ drilldown: true })));
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto('/reveal?quality=low');

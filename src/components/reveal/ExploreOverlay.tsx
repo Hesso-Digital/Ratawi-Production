@@ -9,6 +9,7 @@ import { VIEW_PRESETS, assetById } from '../../scene/explore/assets';
 import { exploreStore, useExploreState } from '../../scene/explore/exploreStore';
 import { relatedKpis } from '../../scene/explore/assets';
 import { KpiDrawer } from './charts/KpiDrawer';
+import { useAdminFeatures } from '../../state/adminFeatures';
 import type { KpiId } from '../../data/kpis';
 
 function isTyping(target: EventTarget | null) {
@@ -107,6 +108,7 @@ export function ExploreOverlay() {
   const { mode, selectedId, kpiId, areaId } = useExploreState();
   useExploreKeys(true);
   const exploring = mode !== 'show';
+  const drilldown = useAdminFeatures().features.drilldown;
   const [hintOn, setHintOn] = useState(true);
   const [hintFading, setHintFading] = useState(false);
 
@@ -157,7 +159,7 @@ export function ExploreOverlay() {
       </div>
       {exploring && !kpiId && hintOn ? (
         <div className={`explore-hint${hintFading ? ' off' : ''}`}>
-          Drag to orbit · right drag or two fingers to pan · scroll or pinch to zoom · click an asset
+          Drag to orbit · right drag or two fingers to pan · scroll or pinch to zoom{drilldown ? ' · click an asset' : ''}
         </div>
       ) : null}
       {selectedId ? <InspectPanel id={selectedId} /> : null}

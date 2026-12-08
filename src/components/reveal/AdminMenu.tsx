@@ -5,6 +5,7 @@ import { isAgupOnline } from '../../data/presets';
 import { useCeremonyStore } from '../../data/store';
 import { useLiveScene } from '../../scene/useLiveScene';
 import { PlaybackBar } from './PlaybackBar';
+import { ADMIN_FEATURE_KEYS, ADMIN_FEATURE_LABELS, useAdminFeatures } from '../../state/adminFeatures';
 
 const IDLE_MS = 2800;
 
@@ -25,6 +26,7 @@ function MenuIcon() {
 
 export function AdminMenu() {
   const store = useCeremonyStore();
+  const { features, toggle: toggleFeature } = useAdminFeatures();
   const scene = useLiveScene(store.cue, store.prevSnapshot, store.snapshot, 80, store.lines);
   const [open, setOpen] = useState(false);
   const [page, setPage] = useState<'menu' | 'edit'>('menu');
@@ -165,6 +167,27 @@ export function AdminMenu() {
                   onQuality={store.setQuality}
                   onSettings={store.setSettings}
                 />
+              </div>
+
+              <div className="admin-section" data-admin-settings="">
+                <div className="admin-label">Admin settings</div>
+                <p className="admin-hint admin-settings-note">Hidden by default. Switch a feature on to show it again.</p>
+                {ADMIN_FEATURE_KEYS.map((key) => (
+                  <button
+                    key={key}
+                    type="button"
+                    role="switch"
+                    aria-checked={features[key]}
+                    data-admin-feature={key}
+                    className={`admin-feature-switch${features[key] ? ' on' : ''}`}
+                    onClick={() => toggleFeature(key)}
+                  >
+                    <span className="admin-feature-label">{ADMIN_FEATURE_LABELS[key]}</span>
+                    <span className="agup-switch-track" aria-hidden="true">
+                      <i />
+                    </span>
+                  </button>
+                ))}
               </div>
 
               <a className="admin-operator-link" href="/operator" target="_blank" rel="noreferrer">
