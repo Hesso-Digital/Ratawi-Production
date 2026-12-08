@@ -1,33 +1,64 @@
 import { describe, expect, it } from 'vitest';
 import { PLAYBACK_END_INDEX, TRAJECTORY } from '../../data/defaults';
+import { CONCESSION_WORLD } from '../world';
 import {
+  EXPLODED_CAMERA,
+  EXPLODED_CAMERA_PORTRAIT,
+  FIELD_CENTER,
+  LAYERS,
   RIBBON,
   RIBBON_CAMERA,
   RIBBON_CAMERA_PORTRAIT,
   framingFor,
+  layerLift,
   ribbonColor,
   ribbonMilestones,
   ribbonY,
   ribbonZ,
   sampleSeries,
+  scalePolygon,
 } from './layout';
 
-describe('showpiece framing', () => {
-  it('keeps the ribbon framing inside the orbit distance limit', () => {
-    const c = RIBBON_CAMERA;
-    expect(Math.hypot(...c.position.map((p, i) => p - c.target[i]))).toBeLessThan(240);
+describe('exploded layout', () => {
+  it('stacks reservoir < network < surface < prism top', () => {
+    const resTop = LAYERS.reservoir.y + LAYERS.reservoir.thickness;
+    expect(resTop).toBeLessThan(LAYERS.network.lift);
+    expect(LAYERS.network.lift).toBeLessThan(LAYERS.surface.lift);
+    expect(LAYERS.surface.lift).toBeLessThan(LAYERS.prismTop);
+  });
+
+  it('lifts nothing when closed and the full amount when open', () => {
+    expect(layerLift('surface', 0)).toBe(0);
+    expect(layerLift('network', 1)).toBe(LAYERS.network.lift);
+    expect(layerLift('surface', 2)).toBe(LAYERS.surface.lift);
+  });
+
+  it('scales the concession about its centre', () => {
+    const big = scalePolygon(CONCESSION_WORLD, 1.1);
+    expect(big).toHaveLength(CONCESSION_WORLD.length);
+    const d0 = Math.hypot(CONCESSION_WORLD[0][0] - FIELD_CENTER[0], CONCESSION_WORLD[0][1] - FIELD_CENTER[1]);
+    const d1 = Math.hypot(big[0][0] - FIELD_CENTER[0], big[0][1] - FIELD_CENTER[1]);
+    expect(d1 / d0).toBeCloseTo(1.1, 5);
+  });
+
+  it('keeps both framings inside the orbit distance limit', () => {
+    for (const c of [EXPLODED_CAMERA, RIBBON_CAMERA]) {
+      const d = Math.hypot(...c.position.map((p, i) => p - c.target[i]));
+      expect(d).toBeLessThan(240);
+    }
   });
 });
 
 describe('responsive framing', () => {
   const dist = (c: { position: number[]; target: number[] }) => Math.hypot(...c.position.map((p, i) => p - c.target[i]));
   it('keeps 16:9 as designed and switches to the end-on shot on portrait', () => {
-    const base = dist(RIBBON_CAMERA);
-    expect(dist(framingFor(RIBBON_CAMERA, 16 / 9, RIBBON_CAMERA_PORTRAIT))).toBeCloseTo(base, 5);
-    const phone = framingFor(RIBBON_CAMERA, 0.46, RIBBON_CAMERA_PORTRAIT);
-    expect(phone.target).toEqual(RIBBON_CAMERA_PORTRAIT.target);
-    expect(dist(phone)).toBeGreaterThan(dist(RIBBON_CAMERA_PORTRAIT));
+    const base = dist(EXPLODED_CAMERA);
+    expect(dist(framingFor(EXPLODED_CAMERA, 16 / 9, EXPLODED_CAMERA_PORTRAIT))).toBeCloseTo(base, 5);
+    const phone = framingFor(EXPLODED_CAMERA, 0.46, EXPLODED_CAMERA_PORTRAIT);
+    expect(phone.target).toEqual(EXPLODED_CAMERA_PORTRAIT.target);
+    expect(dist(phone)).toBeGreaterThan(dist(EXPLODED_CAMERA_PORTRAIT));
     for (const a of [0.46, 0.7, 1.33, 16 / 9, 32 / 9]) {
+      expect(dist(framingFor(EXPLODED_CAMERA, a, EXPLODED_CAMERA_PORTRAIT))).toBeLessThan(240);
       expect(dist(framingFor(RIBBON_CAMERA, a, RIBBON_CAMERA_PORTRAIT))).toBeLessThan(240);
     }
   });

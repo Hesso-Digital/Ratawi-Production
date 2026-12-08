@@ -1,6 +1,6 @@
 /**
- * Geometry, framing and data shaping for the showpiece view (the 3D
- * production ribbon). Pure functions only,
+ * Geometry, framing and data shaping for the two showpiece views
+ * (exploded glass layers and the 3D production ribbon). Pure functions only,
  * so the layout is unit-tested without a renderer.
  */
 import { CONCESSION_WORLD, polygonBounds, type Vec2 } from '../world';
@@ -13,6 +13,50 @@ export const FIELD_CENTER: Vec2 = [
   (FIELD_BOUNDS.minX + FIELD_BOUNDS.maxX) / 2,
   (FIELD_BOUNDS.minZ + FIELD_BOUNDS.maxZ) / 2,
 ];
+
+/**
+ * Exploded stack, bottom to top. The reservoir slab sits on the ground; the
+ * gathering network and the surface facilities lift by these amounts when the
+ * view is fully open (explodeBlend = 1).
+ */
+export const LAYERS = {
+  reservoir: { y: 0.6, thickness: 2.6 },
+  network: { lift: 11 },
+  surface: { lift: 22 },
+  /** Top of the red concession prism above the surface glass. */
+  prismTop: 27,
+  /** The prism flares a little toward the top, like the concept. */
+  prismTopScale: 1.1,
+  prismBottomScale: 1.03,
+} as const;
+
+export type LayerId = 'network' | 'surface';
+
+export function layerLift(layer: LayerId, blend: number): number {
+  const b = Math.max(0, Math.min(1, blend));
+  return LAYERS[layer].lift * b;
+}
+
+/** Scale a polygon about the field centre. */
+export function scalePolygon(poly: readonly Vec2[], k: number, center: Vec2 = FIELD_CENTER): Vec2[] {
+  return poly.map(([x, z]) => [center[0] + (x - center[0]) * k, center[1] + (z - center[1]) * k] as Vec2);
+}
+
+/** Exploded framing at 16:9: from the south-east, a little above the stack. */
+export const EXPLODED_CAMERA: CameraState = {
+  // Kept relative to the field centre so the shot follows the concession outline.
+  position: [FIELD_CENTER[0] + 128, 84, FIELD_CENTER[1] + 82],
+  target: [FIELD_CENTER[0], 11, FIELD_CENTER[1]],
+  fov: 32,
+};
+
+/** Horizontal unit vector from the stack toward the exploded camera. */
+export const EXPLODED_FACING: Vec2 = (() => {
+  const dx = EXPLODED_CAMERA.position[0] - EXPLODED_CAMERA.target[0];
+  const dz = EXPLODED_CAMERA.position[2] - EXPLODED_CAMERA.target[2];
+  const l = Math.hypot(dx, dz) || 1;
+  return [dx / l, dz / l];
+})();
 
 /**
  * Production ribbon. Months run south (left on screen) to north (right) along z,
@@ -167,7 +211,15 @@ export function ribbonColor(value: number, commitment: number, target: number): 
   return k < 0.5 ? mix(CYAN, ICE, k * 2) : mix(ICE, GOLD, (k - 0.5) * 2);
 }
 
-/** Portrait framing: an end-on shot so the ribbon spans the narrow screen. */
+/**
+ * Portrait framings: look up the long north–south axis so the stack's narrow
+ * side spans the narrow screen, instead of shrinking the side-on 16:9 shot.
+ */
+export const EXPLODED_CAMERA_PORTRAIT: CameraState = {
+  position: [FIELD_CENTER[0] + 46, 104, FIELD_CENTER[1] + 128],
+  target: [FIELD_CENTER[0], 12, FIELD_CENTER[1] + 4],
+  fov: 34,
+};
 export const RIBBON_CAMERA_PORTRAIT: CameraState = {
   position: [78, 64, 118],
   target: [-14, 16, 0],

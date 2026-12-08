@@ -8,7 +8,7 @@ import { useEffect, useRef } from 'react';
 import { sceneSettings, type ViewMode } from '../../state/sceneSettings';
 import { exploreStore } from '../explore/exploreStore';
 import { fieldTour } from '../explore/fieldTour';
-import { RIBBON_CAMERA, RIBBON_CAMERA_PORTRAIT, framingFor } from './layout';
+import { EXPLODED_CAMERA, EXPLODED_CAMERA_PORTRAIT, RIBBON_CAMERA, RIBBON_CAMERA_PORTRAIT, framingFor } from './layout';
 import { framingForAspect } from '../viewportFit';
 import type { CameraState } from '../ceremonyTimeline';
 
@@ -41,11 +41,12 @@ export function ViewModeDirector({ enabled }: { enabled: boolean }) {
       return (el.clientWidth || 1) / Math.max(1, el.clientHeight || 1);
     };
     const go = (mode: ViewMode, from: ViewMode) => {
-      if (mode === 'ribbon') exploreStore.flyToCamera(preCompensate(framingFor(RIBBON_CAMERA, aspect(), RIBBON_CAMERA_PORTRAIT), aspect()));
+      if (mode === 'exploded') exploreStore.flyToCamera(preCompensate(framingFor(EXPLODED_CAMERA, aspect(), EXPLODED_CAMERA_PORTRAIT), aspect()));
+      else if (mode === 'ribbon') exploreStore.flyToCamera(preCompensate(framingFor(RIBBON_CAMERA, aspect(), RIBBON_CAMERA_PORTRAIT), aspect()));
       // Closing hands back to the show camera, unless the field tour has just taken the camera.
       else if (from !== 'field' && !fieldTour.get().playing) exploreStore.backToShow();
     };
-    // Deep link (?view=ribbon): frame it once the rig is up.
+    // Deep link (?view=exploded): frame it once the rig is up.
     const initial = sceneSettings.get().viewMode;
     const t = initial !== 'field' ? window.setTimeout(() => go(initial, 'field'), 60) : 0;
     const unsub = sceneSettings.subscribe(() => {

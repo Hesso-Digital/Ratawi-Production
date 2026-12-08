@@ -17,7 +17,7 @@ export type ExploreMode = 'show' | 'explore' | 'returning';
 export type FlyRequest =
   | { kind: 'preset'; id: string; seq: number }
   | { kind: 'asset'; id: string; seq: number }
-  /** A framing supplied directly, e.g. the production ribbon view. */
+  /** A framing supplied directly, e.g. the exploded layers or production ribbon views. */
   | { kind: 'camera'; camera: CameraState; seq: number };
 
 export type ExploreState = {

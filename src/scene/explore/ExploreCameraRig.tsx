@@ -413,7 +413,7 @@ export function ExploreCameraRig({
     const idleFor = performance.now() - lastInput.current;
     const st = exploreStore.get();
     const limit = st.selectedId || st.kpiId ? EXPLORE_IDLE_PANEL_MS : EXPLORE_IDLE_MS;
-    // A showpiece view (the production ribbon) holds its framing until it is closed.
+    // A showpiece view (exploded layers, production ribbon) holds its framing until it is closed.
     if (!flying.current && idleFor > limit && sceneSettings.get().viewMode === 'field') {
       exploreStore.select(null);
       exploreStore.hover(null);

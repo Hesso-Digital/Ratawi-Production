@@ -53,7 +53,7 @@
     left: var(--hud-gutter, 12px);
     right: var(--hud-gutter, 12px);
     top: auto;
-    /* Full-width scroller sits above the Tour / ribbon / compass cluster. */
+    /* Full-width scroller sits above the Day/Night / Flows / Tour / compass cluster. */
     bottom: calc(var(--reveal-dock-height, 140px) + var(--scene-cluster-h, 52px) + 36px);
     width: auto;
     max-width: none;
