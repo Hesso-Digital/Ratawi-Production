@@ -10,6 +10,7 @@
  */
 import { useSyncExternalStore } from 'react';
 import type { KpiId } from '../../data/kpis';
+import { adminFeatures } from '../../state/adminFeatures';
 import type { CameraState } from '../ceremonyTimeline';
 
 export type ExploreMode = 'show' | 'explore' | 'returning';
@@ -82,6 +83,8 @@ export const exploreStore = {
   },
   /** Select an asset and fly the camera to frame it. */
   inspect(id: string) {
+    // Object drilldown is an admin switch (off by default): no click-to-inspect while it is hidden.
+    if (!adminFeatures.get().drilldown) return;
     set({ selectedId: id, fly: { kind: 'asset', id, seq: ++seq } });
   },
   flyToPreset(id: string) {
@@ -119,6 +122,11 @@ export const exploreStore = {
     set({ mode: 'show', hoveredId: null, selectedId: null, fly: null, kpiId: null, areaId: null, northUpSeq: 0 });
   },
 };
+
+// Switching drilldown off closes an open detail panel and clears hover.
+adminFeatures.subscribe(() => {
+  if (!adminFeatures.get().drilldown && (state.selectedId !== null || state.hoveredId !== null)) set({ selectedId: null, hoveredId: null });
+});
 
 export function useExploreState(): ExploreState {
   return useSyncExternalStore(exploreStore.subscribe, exploreStore.get);

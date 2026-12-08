@@ -3,6 +3,7 @@
  * group. Pressing the lit one again returns to the field.
  */
 import { useViewMode } from '../../state/sceneSettings';
+import { useAdminFeatures } from '../../state/adminFeatures';
 import '../../styles/showpiece.css';
 
 function LayersIcon() {
@@ -25,8 +26,10 @@ function RibbonIcon() {
 
 export function ViewModeButtons() {
   const { viewMode, toggleViewMode } = useViewMode();
+  const { features } = useAdminFeatures();
   return (
     <>
+      {features.exploded ? (
       <button
         type="button"
         className="scene-toggle"
@@ -39,6 +42,7 @@ export function ViewModeButtons() {
       >
         <LayersIcon />
       </button>
+      ) : null}
       <button
         type="button"
         className="scene-toggle"
