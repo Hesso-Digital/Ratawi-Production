@@ -76,3 +76,16 @@
 :root[data-time-of-day='day'] .scene-tag.red .k {
   color: #b3202c;
 }
+
+/* Hover letter on an AGUP 2 pad (C to O): compact, same tag family. */
+.scene-tag.pad-letter {
+  padding: 2px 8px;
+  font-size: 14px;
+  background: rgba(8, 14, 24, 0.78);
+  border-color: rgba(255, 176, 70, 0.55);
+}
+.scene-tag.pad-letter .k {
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
