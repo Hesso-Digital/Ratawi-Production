@@ -8,6 +8,7 @@ import {
   AG25_MODEL_SIZE,
   AG25_WORLD,
   AGUP_PADS_WORLD,
+  DISPOSAL_WELLS_WORLD,
   AGUP_POINTS,
   AGUP_WELLS,
   CONCESSION_WORLD,
@@ -31,6 +32,7 @@ import {
 import { cameraAt, type CameraState, type SceneState } from '../ceremonyTimeline';
 import { GAS_MIN_TO_OPERATE_MMSCFD, TARGET_KBOPD } from '../../data/defaults';
 import { WELLS as WELL_CONFIG } from '../../data/ceremonyConfig';
+import { DRAWN_WELL_COUNT } from '../../data/field';
 import type { KpiId } from '../../data/kpis';
 import { frameFrom, wellInspectView } from './wellCamera';
 
@@ -85,7 +87,7 @@ function wellAsset(w: (typeof WORLD_WELLS)[number]): InspectAsset {
     hit: { type: 'cylinder', radius: 1.1, height: 2.4 },
     view: wellInspectView(center),
     status: (s) => {
-      if (!isAgup) return { label: 'Online', tone: 'ok' };
+      if (!isAgup) return { label: 'Online', tone: 'gold' };
       if (s.agupIgnite >= 2 && agupOnline(s)) return { label: 'Online', tone: 'gold' };
       if (s.agupIgnite >= 1) return { label: 'Opening', tone: 'gold' };
       return { label: 'Ready', tone: 'standby' };
@@ -94,7 +96,7 @@ function wellAsset(w: (typeof WORLD_WELLS)[number]): InspectAsset {
       const flowing = !isAgup || (s.agupIgnite >= 2 && agupOnline(s));
       return [
         { k: 'Average rate per well', v: flowing ? f1(perWell(s)) : '0.0', unit: 'kbopd' },
-        { k: 'Field wells online', v: f0(s.wells), unit: `of ${WELL_CONFIG.total}` },
+        { k: 'Field wells online', v: `${DRAWN_WELL_COUNT}`, unit: `of ${DRAWN_WELL_COUNT}` },
         { k: 'Flows to', v: 'CPF-1' },
       ];
     },
@@ -160,7 +162,7 @@ export const FACILITY_ASSETS: InspectAsset[] = [
           : { label: 'Receiving', tone: 'ok' },
     rows: (s) => [
       { k: 'Oil in', v: f1(s.oil), unit: 'kbopd' },
-      { k: 'Wells online', v: f0(s.wells), unit: `of ${WELL_CONFIG.total}` },
+      { k: 'Wells online', v: `${DRAWN_WELL_COUNT}`, unit: `of ${DRAWN_WELL_COUNT}` },
       { k: 'Oil export', v: f1(s.exportKbopd), unit: 'kbopd' },
       { k: 'Gas to AG-25', v: f0(s.gas), unit: 'MMscfd' },
       { k: 'Plant efficiency', v: f1(s.efficiency), unit: '%' },
@@ -299,7 +301,28 @@ export function padAssetId(name: string): string {
 
 export const PAD_ASSETS: InspectAsset[] = AGUP_PADS_WORLD.map(padAsset);
 
-export const ALL_ASSETS: InspectAsset[] = [...FACILITY_ASSETS, ...WELL_ASSETS, ...PAD_ASSETS];
+function disposalAsset(p: (typeof DISPOSAL_WELLS_WORLD)[number]): InspectAsset {
+  const center = ground(p.world);
+  return {
+    id: `dd-${p.name}`,
+    name: p.name,
+    role: 'AGUP 2 water disposal well · location unconfirmed',
+    center,
+    radius: 0.8,
+    hit: { type: 'cylinder', radius: 0.8, height: 1.4 },
+    view: frameFrom([center[0], center[1] + 0.3, center[2]], 10, 34, 30),
+    status: () => ({ label: 'Unconfirmed', tone: 'standby' }),
+    rows: () => [
+      { k: 'Location', v: 'Unconfirmed (client GIS)' },
+      { k: 'Service', v: 'Produced water disposal' },
+    ],
+  };
+}
+
+/** UNCONFIRMED DD01 to DD08; empty when showDisposalWells is off. */
+export const DISPOSAL_ASSETS: InspectAsset[] = DISPOSAL_WELLS_WORLD.map(disposalAsset);
+
+export const ALL_ASSETS: InspectAsset[] = [...FACILITY_ASSETS, ...WELL_ASSETS, ...PAD_ASSETS, ...DISPOSAL_ASSETS];
 
 const BY_ID = new Map(ALL_ASSETS.map((a) => [a.id, a]));
 export function assetById(id: string | null | undefined): InspectAsset | undefined {

@@ -3,16 +3,20 @@
  * (official red concession outline, SPP / CPF-1 satellite, and the wells
  * photograph). Grid: +x east, +y south, origin reference CPF-1 at [6.2, 6.5].
  * Facilities and the concession are true scale from the 7 Dec GIS files (below);
- * the wells are still the photo-based ceremony subset until the wells pass.
+ * the wells layer (RT wells, AGUP 1 pads, DD disposal wells) is true scale from the ALL_Wellpads sheet.
  *
  * Open questions for the client (names, RT-10, pentagon wording, AG-25 seat,
  * export heading) live in src/data/ceremonyConfig.ts OPEN_QUESTIONS so an
  * answer can be swapped later without hunting through this file.
  */
 
+import { ONLINE_25_WELL_NAMES, WELLS_LAYER_CONFIG } from './wellsLayerConfig';
 import {
   GEO_AG25_CENTROID,
+  GEO_AGUP1_PADS,
   GEO_AGUP2_PADS,
+  GEO_DISPOSAL_WELLS,
+  GEO_RT_WELLS,
   GEO_AG25_FOOTPRINT,
   GEO_CONCESSION,
   GEO_CPF1_FOOTPRINT,
@@ -64,13 +68,35 @@ export type Well = {
 };
 
 /**
- * The wells layer. Empty on the field-outline release: the old photo-based
- * ceremony wells (including the 7 model AGUP wells RT-60 to RT-72, which are
- * not in the client data) are removed, and the surveyed wells from the client
- * ALL_Wellpads sheet arrive with the wells layer. Every consumer copes with an
- * empty list (flows, camera jumps, tags, tour).
+ * The wells layer: the existing AGUP 1 RT wells from the client ALL_Wellpads
+ * sheet (true positions). wellSet in wellsLayerConfig.ts picks all 45 or only
+ * the online ones. They are existing producers, so all draw as online (gold);
+ * the AGUP highlight and switch live on the AGUP 2 pads below.
  */
-export const WELLS: Well[] = [];
+const ONLINE_25 = new Set<string>(ONLINE_25_WELL_NAMES);
+export const WELLS: Well[] = GEO_RT_WELLS.filter((w) => WELLS_LAYER_CONFIG.wellSet === 'all45' || ONLINE_25.has(w.name)).map((w) => ({
+  name: w.name,
+  x: w.centroid[0],
+  y: w.centroid[1],
+  kind: 'online',
+}));
+
+/**
+ * How many existing RT / F wells the wells layer draws: 45 with wellSet
+ * 'all45', 22 with 'online25' (3 of the 25 online names are not in the client
+ * sheet). The dashboard "Wells online" figure uses this count (8 Dec 2026).
+ */
+export const DRAWN_WELL_COUNT = WELLS.length;
+
+export type FieldPoint = { name: string; x: number; y: number };
+
+/** Existing AGUP 1 pads PAD01 to PAD14 (no PAD13 in the data): flat gold markers under the RT wells. */
+export const AGUP1_PADS: FieldPoint[] = GEO_AGUP1_PADS.map((p) => ({ name: p.name, x: p.centroid[0], y: p.centroid[1] }));
+
+/** UNCONFIRMED AGUP 2 water disposal wells DD01 to DD08; empty when WELLS_LAYER_CONFIG.showDisposalWells is false. */
+export const DISPOSAL_WELLS: FieldPoint[] = WELLS_LAYER_CONFIG.showDisposalWells
+  ? GEO_DISPOSAL_WELLS.map((p) => ({ name: p.name, x: p.centroid[0], y: p.centroid[1] }))
+  : [];
 
 export type AgupPad = {
   name: string;

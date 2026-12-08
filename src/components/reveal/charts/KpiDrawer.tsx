@@ -19,6 +19,7 @@ import { Gauge } from './Gauge';
 import { LineChart } from './LineChart';
 import { WellStatusChart } from './WellStatusChart';
 import { CHART, toneColor } from './palette';
+import { DRAWN_WELL_COUNT } from '../../../data/field';
 
 const SNAP_KEY: Record<KpiId, keyof Snapshot> = {
   oil: 'oil',
@@ -148,7 +149,7 @@ export function KpiDrawer({ id, state, relatedIds }: { id: KpiId; state: SceneSt
   // Actuals through November, then the six month forecast (see defaults.ts),
   // the same month values the HUD and the 3D ribbon show for each date.
   const months = TIMELINE_MONTHS;
-  const values = months.map((_, i) => snapshotAtMonth(i, presets, online)[SNAP_KEY[id]]);
+  const values = months.map((_, i) => (id === 'wells' ? DRAWN_WELL_COUNT : snapshotAtMonth(i, presets, online)[SNAP_KEY[id]]));
   const cursor = asOf.index ?? TODAY_INDEX;
   const monthLabel = months[Math.min(months.length - 1, Math.round(cursor))]?.label ?? '';
   const focus = FOCUS[id];

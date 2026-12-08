@@ -83,7 +83,7 @@ test('interactive data: KPI drawer, scrubber, well chip flies to the well in 3D'
 
   // Wells tile: clicking a well chip selects it in 3D and opens its panel.
   await page.click('.reveal-kpi[data-kpi="wells"]');
-  await expect(page.locator('.kpi-drawer[data-kpi="wells"] .well-chip')).toHaveCount(13);
+  await expect(page.locator('.kpi-drawer[data-kpi="wells"] .well-chip')).toHaveCount(45 + 13);
   await page.click('.well-chip[data-well="Pad H"]');
   await expect(page.locator('.explore-panel h2')).toHaveText('Pad H');
   await expect(page.locator('.reveal-kpi[data-kpi="wells"]')).toHaveClass(/related/);
