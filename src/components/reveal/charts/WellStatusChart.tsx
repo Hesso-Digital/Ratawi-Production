@@ -4,6 +4,7 @@
  * in 3D and fly the camera to it. The producing group is hidden while the
  * wells layer is empty.
  */
+import { useAdminFeatures } from '../../../state/adminFeatures';
 import { useState } from 'react';
 import { AGUP_PADS_WORLD, WORLD_WELLS } from '../../../scene/world';
 import type { SceneState } from '../../../scene/ceremonyTimeline';
@@ -15,22 +16,25 @@ const ONLINE = WORLD_WELLS.filter((w) => w.kind === 'online');
 
 function Chip({ name, state, id = `well-${name}` }: { name: string; state: SceneState; id?: string }) {
   const { selectedId } = useExploreState();
+  const { features } = useAdminFeatures();
+  const drill = features.drilldown;
   const [hover, setHover] = useState(false);
   const asset = assetById(id);
   const status = asset ? asset.status(state) : { label: '', tone: 'ok' as const };
   return (
     <button
       type="button"
-      className={`well-chip ${status.tone} ${selectedId === id ? 'sel' : ''}`}
+      className={`well-chip ${status.tone} ${selectedId === id ? 'sel' : ''}${drill ? '' : ' static'}`}
       data-well={name}
-      onClick={() => exploreStore.inspect(id)}
+      tabIndex={drill ? undefined : -1}
+      onClick={drill ? () => exploreStore.inspect(id) : undefined}
       onPointerEnter={() => {
         setHover(true);
-        exploreStore.hover(id);
+        if (drill) exploreStore.hover(id);
       }}
       onPointerLeave={() => {
         setHover(false);
-        if (exploreStore.get().hoveredId === id) exploreStore.hover(null);
+        if (drill && exploreStore.get().hoveredId === id) exploreStore.hover(null);
       }}
     >
       <i />

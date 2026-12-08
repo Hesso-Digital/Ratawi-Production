@@ -20,6 +20,7 @@ import { LineChart } from './LineChart';
 import { WellStatusChart } from './WellStatusChart';
 import { CHART, toneColor } from './palette';
 import { DRAWN_WELL_COUNT } from '../../../data/field';
+import { useAdminFeatures } from '../../../state/adminFeatures';
 
 const SNAP_KEY: Record<KpiId, keyof Snapshot> = {
   oil: 'oil',
@@ -140,6 +141,7 @@ export function KpiDrawer({ id, state, relatedIds }: { id: KpiId; state: SceneSt
   const kpi = KPIS.find((k) => k.id === id)!;
   const series = KPI_SERIES[id];
   const store = useCeremonyStore();
+  const drilldown = useAdminFeatures().features.drilldown;
   const presets = store.presets;
   const gold = state.gold > 0.5 && (id === 'oil' || id === 'wells');
   const color = toneColor(series.tone, gold);
@@ -174,13 +176,15 @@ export function KpiDrawer({ id, state, relatedIds }: { id: KpiId; state: SceneSt
           </div>
         </div>
         <div className="drawer-actions">
-          <button
-            type="button"
-            className="chip"
-            onClick={() => (focus.kind === 'asset' ? exploreStore.inspect(focus.id) : exploreStore.flyToPreset(focus.id))}
-          >
-            {focus.label}
-          </button>
+          {focus.kind === 'asset' && !drilldown ? null : (
+            <button
+              type="button"
+              className="chip"
+              onClick={() => (focus.kind === 'asset' ? exploreStore.inspect(focus.id) : exploreStore.flyToPreset(focus.id))}
+            >
+              {focus.label}
+            </button>
+          )}
           <button type="button" className="explore-close" aria-label="Close" onClick={() => exploreStore.openKpi(null)}>
             ×
           </button>

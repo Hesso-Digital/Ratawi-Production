@@ -35,6 +35,7 @@ import { SceneToggles } from '../components/scene/SceneToggles';
 import { AreaFocusHighlight } from './explore/AreaFocusHighlight';
 import { useAdaptiveDpr } from '../hooks/useAdaptiveDpr';
 import { useViewMode } from '../state/sceneSettings';
+import { useAdminFeatures } from '../state/adminFeatures';
 import { LayerLift } from './showpiece/LayerLift';
 import { FacilityFootprints } from './FacilityFootprints';
 import { ExplodedLayers } from './showpiece/ExplodedLayers';
@@ -64,6 +65,7 @@ export function NightRevealCanvas({
   const dpr = useAdaptiveDpr(profile.dpr);
   /** Exploded layers / production ribbon: field-level tags and markers step aside. */
   const showpiece = useViewMode().viewMode !== 'field';
+  const { features } = useAdminFeatures();
   const [frameloop] = useState<'always'>('always');
 
   const handleCreated = useCallback(({ gl }: { gl: WebGLRenderer }) => {
@@ -104,11 +106,11 @@ export function NightRevealCanvas({
           <FlowLines quality={profile} />
         </LayerLift>
         <MilestoneShockwave quality={profile} />
-        <ExplodedLayers quality={profile} />
+        {features.exploded ? <ExplodedLayers quality={profile} /> : null}
         <ProductionRibbon3D quality={profile} />
         <ViewModeDirector enabled={!locked} />
         {showpiece ? null : showRibbon ? <ProductionRibbon /> : <AnchoredTags />}
-        {locked || showpiece ? null : <InspectTargets />}
+        {locked || showpiece || !features.drilldown ? null : <InspectTargets />}
         {locked || showpiece ? null : <AreaMarkers />}
         {locked || showpiece ? null : <AreaFocusHighlight />}
         {profile.bloom ? <PostFX quality={profile} /> : null}
