@@ -381,6 +381,32 @@
   color: var(--ratawi-critical);
 }
 
+/* Above its limit (BSW, salt): the value, subtext, status dot and top bar all go red. */
+.reveal-kpi.alert .bar {
+  background: var(--ratawi-critical);
+  box-shadow: 0 0 8px var(--ratawi-critical);
+}
+
+.reveal-kpi.alert .s i {
+  background: var(--ratawi-critical);
+  box-shadow: 0 0 6px var(--ratawi-critical);
+}
+
+.kpi-drawer.alert {
+  border-color: rgba(255, 68, 68, 0.55);
+}
+
+.kpi-drawer.alert .big,
+.kpi-drawer.alert .big small,
+.kpi-drawer.alert .big .sub {
+  color: var(--ratawi-critical);
+}
+
+.bd-row.over,
+.bd-row.over b {
+  color: var(--ratawi-critical);
+}
+
 /* countdown ring */
 .reveal-count {
   position: absolute;
@@ -2083,4 +2109,17 @@ button.reveal-compass:focus-visible {
 @keyframes hall-boot-slide {
   0% { transform: translateX(-120%); }
   100% { transform: translateX(280%); }
+}
+
+/* Offline wells in the Wells online drawer: red dot, so they read as not producing. */
+.wells-group.offline .well-chip i {
+  background: var(--ratawi-critical);
+  box-shadow: 0 0 6px var(--ratawi-critical);
+}
+
+/* The dock's own colours (above) beat the plain .alert rule, so repeat it at the same weight. */
+.reveal-bottom-dock .reveal-kpi.alert .v,
+.reveal-bottom-dock .reveal-kpi.alert .v small,
+.reveal-bottom-dock .reveal-kpi.alert .s {
+  color: var(--ratawi-critical);
 }

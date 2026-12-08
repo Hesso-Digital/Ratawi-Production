@@ -37,7 +37,7 @@ const G = { oilN: 0, oilS: 1, oilO: 2, agupN: 3, agupS: 4, agupO: 5, gas: 6, exp
 
 /** Every gathering source: the wells layer (when present) plus the AGUP 2 pads, which carry the AGUP flow to CPF-1. */
 const FLOW_SOURCES: Array<{ world: Vec2; parentWorld: Vec2; agup: boolean }> = [
-  ...WORLD_WELLS.map((w) => ({ world: w.world, parentWorld: w.parentWorld, agup: w.kind === 'agup' })),
+  ...WORLD_WELLS.filter((w) => w.status === 'online').map((w) => ({ world: w.world, parentWorld: w.parentWorld, agup: w.kind === 'agup' })),
   ...AGUP_PADS_WORLD.map((p) => ({ world: p.world, parentWorld: p.parentWorld, agup: true })),
 ];
 

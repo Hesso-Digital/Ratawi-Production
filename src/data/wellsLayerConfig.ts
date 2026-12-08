@@ -23,7 +23,12 @@ export const WELLS_LAYER_CONFIG = {
   wellSet: 'all45' as WellSet,
 } as const;
 
-/** The 25 wells the dashboard has counted as online (pre GIS ceremony list). */
+/**
+ * The 25 wells the dashboard has counted as online (pre GIS ceremony list).
+ * This is the only status information we have: the client shapefiles and the
+ * ALL_Wellpads sheet carry no online / offline column. A drawn well that is not
+ * on this list is shown offline, before and after the AGUP switch.
+ */
 export const ONLINE_25_WELL_NAMES = [
   'RT-13', 'RT-56', 'RT-50', 'RT-45', 'RT-34', 'RT-03', 'RT-10', 'RT-79', 'RT-17', 'RT-29', 'RT-24', 'RT-04', 'RT-44',
   'RT-42', 'RT-47', 'RT-15', 'RT-21', 'RT-20', 'RT-48', 'RT-36', 'RT-14', 'RT-18', 'RT-23', 'RT-02', 'RT-31',

@@ -78,17 +78,22 @@ export const GAS_LINE_WORLD: Vec2[] = [
 
 export type WorldWell = Well & { world: Vec2; parentWorld: Vec2 };
 
+const PRODUCING = WELLS.filter((w) => w.status === 'online');
+
 function buildWorldWells(): WorldWell[] {
   return WELLS.map((w) => ({
     ...w,
     world: toWorld([w.x, w.y]),
-    parentWorld: toWorld(parentOf(w, WELLS)),
+    // Gathering lines run through producing wells only.
+    parentWorld: toWorld(parentOf(w, PRODUCING)),
   }));
 }
 
 export const WORLD_WELLS = buildWorldWells();
 export const AGUP_WELLS = WORLD_WELLS.filter((w) => w.kind === 'agup');
-export const ONLINE_WELLS = WORLD_WELLS.filter((w) => w.kind === 'online');
+export const ONLINE_WELLS = WORLD_WELLS.filter((w) => w.kind === 'online' && w.status === 'online');
+/** Drawn wells that are not producing: no gathering flow, grey ring and a red marker. */
+export const OFFLINE_WELLS = WORLD_WELLS.filter((w) => w.status === 'offline');
 
 export type WorldPad = {
   name: string;

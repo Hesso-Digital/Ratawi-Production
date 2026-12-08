@@ -21,6 +21,7 @@ export function KpiRail({ state, interactive = false }: { state: SceneState; int
         const value = kpi.value(state);
         const tone = kpi.tone?.(state) ?? 'default';
         const alert = kpi.alert?.(state);
+        const sub = kpi.sub(state);
         const barPct = kpi.id === 'oil' ? 60 : 40;
         const toneClass = tone === 'gold' ? 'hot' : tone === 'gas' ? 'gas' : '';
         return (
@@ -46,10 +47,12 @@ export function KpiRail({ state, interactive = false }: { state: SceneState; int
               <CountText value={value} decimals={kpi.decimals} />
               <small>{kpi.unit}</small>
             </div>
-            <div className="s">
-              <i />
-              {kpi.sub(state)}
-            </div>
+            {sub ? (
+              <div className="s">
+                <i />
+                {sub}
+              </div>
+            ) : null}
             {interactive ? (
               <div className="kpi-tip">
                 June 2026 to {end.label} {end.year} · click to open

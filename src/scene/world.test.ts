@@ -8,7 +8,9 @@ describe('world.ts', () => {
   it('draws the 45 existing RT wells from the ALL_Wellpads sheet (default wellSet all45); no model AGUP wells', () => {
     expect(WELLS_LAYER_CONFIG.wellSet).toBe('all45');
     expect(WORLD_WELLS.length).toBe(45);
-    expect(ONLINE_WELLS.length).toBe(45);
+    // 22 of the 45 are on the online list; the other 23 are drawn offline (no gathering line).
+    expect(ONLINE_WELLS.length).toBe(22);
+    expect(WORLD_WELLS.filter((w) => w.status === 'offline').length).toBe(23);
     expect(AGUP_WELLS.length).toBe(0);
     expect(WORLD_WELLS.some((w) => /^RT-(6\d|7\d)$/.test(w.name))).toBe(false);
     for (const w of WORLD_WELLS) expect(inPolygon(w.world[0], w.world[1], CONCESSION_WORLD), w.name).toBe(true);

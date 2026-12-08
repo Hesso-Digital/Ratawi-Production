@@ -10,7 +10,7 @@ import {
   LIMITS,
   TARGET_KBOPD,
 } from './defaults';
-import { DRAWN_WELL_COUNT } from './field';
+import { DRAWN_WELL_COUNT, ONLINE_WELL_COUNT } from './field';
 import type { Snapshot } from './types';
 
 export type KpiId = 'oil' | 'wells' | 'export' | 'gas' | 'bsw' | 'salt' | 'efficiency';
@@ -38,6 +38,9 @@ export const isAboveCommitment = (oil: number, commitment = BUDGET_KBOPD) => oil
 export const isGasOperating = (gas: number) => gas >= GAS_MIN_TO_OPERATE_MMSCFD;
 export const isGasRamping = (gas: number) => gas > 0 && gas < GAS_MIN_TO_OPERATE_MMSCFD;
 
+/** True when a quality reading is above its limit (BSW, salt). Exactly at the limit is still within it. */
+export const isOverLimit = (id: 'bsw' | 'salt', value: number) => value > LIMITS[id];
+
 export const KPIS: KpiDef[] = [
   {
     id: 'oil',
@@ -57,13 +60,10 @@ export const KPIS: KpiDef[] = [
     label: 'Wells online',
     unit: `of ${DRAWN_WELL_COUNT}`,
     decimals: 0,
-    // The drawn wells layer (client ALL_Wellpads sheet), not the ceremony snapshot count.
-    value: () => DRAWN_WELL_COUNT,
-    sub: (s) => {
-      const current = s.currentWells ?? 25;
-      const extra = Math.max(0, Math.round(s.wells - current));
-      return s.wells > current + 0.5 ? `+${extra} AGUP online` : 'AGUP wells standing by';
-    },
+    // The drawn wells layer (client ALL_Wellpads sheet): wells on the online list. The rest are drawn offline.
+    value: () => ONLINE_WELL_COUNT,
+    // No subtext: it is only kept where a limit applies (Gulmira, 8 Dec 2026).
+    sub: () => '',
     tone: (s) => (s.wells > (s.currentWells ?? 25) + 0.5 ? (isGold(s.oil, s.targetKbopd ?? TARGET_KBOPD) ? 'gold' : 'default') : 'default'),
   },
   {
@@ -72,7 +72,7 @@ export const KPIS: KpiDef[] = [
     unit: 'kbopd',
     decimals: 1,
     value: (s) => s.exportKbopd,
-    sub: () => 'Metered',
+    sub: () => '',
   },
   {
     id: 'gas',
@@ -80,12 +80,7 @@ export const KPIS: KpiDef[] = [
     unit: 'MMscfd',
     decimals: 0,
     value: (s) => s.gas,
-    sub: (s) =>
-      isGasOperating(s.gas)
-        ? `Operating · min ${GAS_MIN_TO_OPERATE_MMSCFD}`
-        : isGasRamping(s.gas)
-          ? `Ramping · min ${GAS_MIN_TO_OPERATE_MMSCFD}`
-          : `Standby · min ${GAS_MIN_TO_OPERATE_MMSCFD}`,
+    sub: () => '',
     tone: (s) => (s.gas > 0 ? 'gas' : 'default'),
   },
   {
@@ -94,8 +89,8 @@ export const KPIS: KpiDef[] = [
     unit: '%',
     decimals: 2,
     value: (s) => s.bsw,
-    sub: () => `Limit ≤ ${LIMITS.bsw}`,
-    alert: (s) => s.bsw >= LIMITS.bsw,
+    sub: (s) => (isOverLimit('bsw', s.bsw) ? `Above limit ≤ ${LIMITS.bsw}` : `Limit ≤ ${LIMITS.bsw}`),
+    alert: (s) => isOverLimit('bsw', s.bsw),
   },
   {
     id: 'salt',
@@ -103,8 +98,8 @@ export const KPIS: KpiDef[] = [
     unit: 'mg/l',
     decimals: 0,
     value: (s) => s.salt,
-    sub: () => `Limit ≤ ${LIMITS.salt}`,
-    alert: (s) => s.salt >= LIMITS.salt,
+    sub: (s) => (isOverLimit('salt', s.salt) ? `Above limit ≤ ${LIMITS.salt}` : `Limit ≤ ${LIMITS.salt}`),
+    alert: (s) => isOverLimit('salt', s.salt),
   },
   {
     id: 'efficiency',
@@ -112,7 +107,7 @@ export const KPIS: KpiDef[] = [
     unit: '%',
     decimals: 1,
     value: (s) => s.efficiency,
-    sub: () => 'Normal',
+    sub: () => '',
   },
 ];
 

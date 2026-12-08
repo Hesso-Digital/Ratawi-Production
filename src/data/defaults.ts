@@ -11,9 +11,10 @@ export const BUDGET_KBOPD = 90;
 export const COMMITMENT_KBOPD = BUDGET_KBOPD;
 export const TARGET_KBOPD = 120;
 
+/** Client limits (Gulmira, 8 Dec 2026): BSW 0.2 %, salt content in oil 377 mg/l. Above either one shows red. */
 export const LIMITS = {
-  bsw: 0.5,
-  salt: 270,
+  bsw: 0.2,
+  salt: 377,
 } as const;
 
 /** Fixed operating rule (not one of the plan's open inputs): AG-25 needs this much gas to run. */

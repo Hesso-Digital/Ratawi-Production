@@ -60,18 +60,25 @@ export const EXPORT_END: Grid = EXPORT_LINE[EXPORT_LINE.length - 1];
 
 export type WellKind = 'online' | 'agup';
 
+export type WellStatus = 'online' | 'offline';
+
 export type Well = {
   name: string;
   x: number;
   y: number;
   kind: WellKind;
+  /**
+   * Producing (online) or not (offline). The client files carry no status
+   * column, so this comes from the online list in wellsLayerConfig.ts.
+   */
+  status: WellStatus;
 };
 
 /**
  * The wells layer: the existing AGUP 1 RT wells from the client ALL_Wellpads
  * sheet (true positions). wellSet in wellsLayerConfig.ts picks all 45 or only
- * the online ones. They are existing producers, so all draw as online (gold);
- * the AGUP highlight and switch live on the AGUP 2 pads below.
+ * the online ones. Wells on the online list draw gold; the rest draw as offline
+ * (grey ring, red marker). The AGUP highlight and switch live on the AGUP 2 pads below.
  */
 const ONLINE_25 = new Set<string>(ONLINE_25_WELL_NAMES);
 export const WELLS: Well[] = GEO_RT_WELLS.filter((w) => WELLS_LAYER_CONFIG.wellSet === 'all45' || ONLINE_25.has(w.name)).map((w) => ({
@@ -79,6 +86,7 @@ export const WELLS: Well[] = GEO_RT_WELLS.filter((w) => WELLS_LAYER_CONFIG.wellS
   x: w.centroid[0],
   y: w.centroid[1],
   kind: 'online',
+  status: ONLINE_25.has(w.name) ? 'online' : 'offline',
 }));
 
 /**
@@ -87,6 +95,10 @@ export const WELLS: Well[] = GEO_RT_WELLS.filter((w) => WELLS_LAYER_CONFIG.wellS
  * sheet). The dashboard "Wells online" figure uses this count (8 Dec 2026).
  */
 export const DRAWN_WELL_COUNT = WELLS.length;
+/** Drawn wells that are on the online list (22 of 45): the "Wells online" KPI. */
+export const ONLINE_WELL_COUNT = WELLS.filter((w) => w.status === 'online').length;
+/** Drawn wells that are not on the online list (23 of 45). They stay offline before and after the AGUP switch. */
+export const OFFLINE_WELL_COUNT = DRAWN_WELL_COUNT - ONLINE_WELL_COUNT;
 
 export type FieldPoint = { name: string; x: number; y: number };
 

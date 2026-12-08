@@ -5,12 +5,14 @@
  * asset glows cyan, the selected one gold: a holographic shell, edge outline
  * and a ground ring, matching the scene's palette.
  */
-import { Edges, Html } from '@react-three/drei';
+import { Edges } from '@react-three/drei';
 import { useFrame, useThree, type ThreeEvent } from '@react-three/fiber';
 import { useEffect, useMemo, useRef } from 'react';
 import { AdditiveBlending, CatmullRomCurve3, DoubleSide, Mesh, MeshBasicMaterial, TubeGeometry, Vector3 } from 'three';
 import { hdr } from '../shaders/materials';
-import { ALL_ASSETS, assetById, padLetter, type InspectAsset } from './assets';
+import { useAdminFeatures } from '../../state/adminFeatures';
+import { ALL_ASSETS, assetById, type InspectAsset } from './assets';
+import { HoverNameLabels, isNamedAsset } from './NameLabels';
 import { exploreStore, useExploreState } from './exploreStore';
 
 const HOVER = '#4dd0e1';
@@ -142,40 +144,27 @@ function Highlight({ asset, color, strong }: { asset: InspectAsset; color: strin
   );
 }
 
-/**
- * Hovering a gold AGUP 2 pad shows just its letter, in the same quiet tag style
- * as the scene tags; it is gone when the pointer leaves. Rides on the same
- * hover state as the CPF-1 / AG-25 glow, so it only exists where that does.
- */
-function PadLetterLabel({ asset, letter }: { asset: InspectAsset; letter: string }) {
-  const [x, y, z] = asset.center;
-  return (
-    <Html zIndexRange={[3, 0]} position={[x, y + 2.3, z]} center={false} occlude={false} pointerEvents="none">
-      <div className="scene-tag-anchor">
-        <div className="scene-tag amber pad-letter" data-pad-label={letter}>
-          <span className="k">{letter}</span>
-        </div>
-      </div>
-    </Html>
-  );
-}
-
 export function InspectTargets() {
   const { hoveredId, selectedId } = useExploreState();
   const gl = useThree((s) => s.gl);
   useEffect(() => () => void (gl.domElement.style.cursor = ''), [gl]);
 
-  const hovered = hoveredId !== selectedId ? assetById(hoveredId) : undefined;
-  const selected = assetById(selectedId);
+  const drilldown = useAdminFeatures().features.drilldown;
+
+  // Drilldown off: wells, pads and disposal wells can still be hovered or clicked for their name;
+  // no glow, no popup, no camera fly, and the plants are not interactive.
+  const hovered = drilldown && hoveredId !== selectedId ? assetById(hoveredId) : undefined;
+  const selected = drilldown ? assetById(selectedId) : undefined;
+  const targets = drilldown ? ALL_ASSETS : ALL_ASSETS.filter((a) => isNamedAsset(a.id));
 
   return (
     <group name="inspect-targets">
-      {ALL_ASSETS.map((a) => (
+      {targets.map((a) => (
         <HitVolume key={a.id} asset={a} />
       ))}
       {hovered ? <Highlight asset={hovered} color={HOVER} strong={false} /> : null}
-      {hovered && padLetter(hovered) ? <PadLetterLabel asset={hovered} letter={padLetter(hovered)!} /> : null}
       {selected ? <Highlight asset={selected} color={SELECT} strong /> : null}
+      <HoverNameLabels />
     </group>
   );
 }

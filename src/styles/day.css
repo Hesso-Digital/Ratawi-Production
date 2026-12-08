@@ -688,3 +688,12 @@
     -webkit-backdrop-filter: var(--day-blur);
   }
 }
+
+/* Above a limit (BSW, salt): red also in the day look. */
+:root[data-time-of-day='day'] .reveal-bottom-dock .reveal-kpi.alert .v,
+:root[data-time-of-day='day'] .reveal-bottom-dock .reveal-kpi.alert .v small,
+:root[data-time-of-day='day'] .reveal-bottom-dock .reveal-kpi.alert .s,
+:root[data-time-of-day='day'] .reveal-kpi.alert .v,
+:root[data-time-of-day='day'] .reveal-kpi.alert .s {
+  color: var(--ratawi-critical);
+}

@@ -4,7 +4,7 @@
  * wells the clickable well status chart. Every chart uses the June 2026 to
  * May 2027 viewer timeline, forecast months in neon magenta (Play / Pause / Live), not the admin ceremony replay.
  */
-import { KPIS, type KpiId } from '../../../data/kpis';
+import { KPIS, isOverLimit, type KpiId } from '../../../data/kpis';
 import { KPI_SERIES, TIMELINE_MONTHS, TODAY_INDEX, snapshotAtMonth, valueAt } from '../../../data/series';
 import { isAgupOnline } from '../../../data/presets';
 import type { Snapshot } from '../../../data/types';
@@ -14,12 +14,12 @@ import { useCeremonyStore } from '../../../data/store';
 import type { SceneState } from '../../../scene/ceremonyTimeline';
 import { exploreStore } from '../../../scene/explore/exploreStore';
 import { CountText } from '../../CountText';
-import { OilCompare, OilTimeline } from '../OilTimeline';
+import { OilTimeline } from '../OilTimeline';
 import { Gauge } from './Gauge';
 import { LineChart } from './LineChart';
 import { WellStatusChart } from './WellStatusChart';
 import { CHART, toneColor } from './palette';
-import { DRAWN_WELL_COUNT } from '../../../data/field';
+import { ONLINE_WELL_COUNT } from '../../../data/field';
 import { useAdminFeatures } from '../../../state/adminFeatures';
 
 const SNAP_KEY: Record<KpiId, keyof Snapshot> = {
@@ -61,7 +61,7 @@ function Side({ id, state, gold }: { id: KpiId; state: SceneState; gold: boolean
             { value: target, label: `${target}`, gold: true },
           ]}
         />
-        <OilCompare actual={state.oil} commitment={commitment} target={target} />
+        {/* No Actual / Target / AGUP target box here: the hero number already shows it (Gulmira, 8 Dec 2026). */}
       </div>
     );
   }
@@ -104,13 +104,13 @@ function Side({ id, state, gold }: { id: KpiId; state: SceneState; gold: boolean
           max={limit * 1.2}
           unit={id === 'bsw' ? '%' : 'mg/l'}
           decimals={id === 'bsw' ? 2 : 0}
-          color={v >= limit ? CHART.red : CHART.cyan}
+          color={isOverLimit(id, v) ? CHART.red : CHART.cyan}
           ticks={[{ value: limit, label: `limit ${limit}` }]}
         />
         <div className="breakdown">
-          <div className="bd-row on">
-            <span>Headroom to limit</span>
-            <b>{Math.max(0, ((limit - v) / limit) * 100).toFixed(0)}%</b>
+          <div className={`bd-row on${isOverLimit(id, v) ? ' over' : ''}`}>
+            <span>{isOverLimit(id, v) ? 'Above limit by' : 'Headroom to limit'}</span>
+            <b>{isOverLimit(id, v) ? ((v - limit) / limit * 100).toFixed(0) : Math.max(0, ((limit - v) / limit) * 100).toFixed(0)}%</b>
           </div>
         </div>
       </div>
@@ -151,10 +151,13 @@ export function KpiDrawer({ id, state, relatedIds }: { id: KpiId; state: SceneSt
   // Actuals through November, then the six month forecast (see defaults.ts),
   // the same month values the HUD and the 3D ribbon show for each date.
   const months = TIMELINE_MONTHS;
-  const values = months.map((_, i) => (id === 'wells' ? DRAWN_WELL_COUNT : snapshotAtMonth(i, presets, online)[SNAP_KEY[id]]));
+  const values = months.map((_, i) => (id === 'wells' ? ONLINE_WELL_COUNT : snapshotAtMonth(i, presets, online)[SNAP_KEY[id]]));
   const cursor = asOf.index ?? TODAY_INDEX;
   const monthLabel = months[Math.min(months.length - 1, Math.round(cursor))]?.label ?? '';
   const focus = FOCUS[id];
+  const overLimit = !!kpi.alert?.(state);
+  const limit = id === 'bsw' || id === 'salt' ? LIMITS[id] : undefined;
+  const sub = kpi.sub(state);
   const oilRefs = oilSeries
     ? [
         { value: presets.commitmentKbopd, label: `Target ${presets.commitmentKbopd}`, tone: 'commit' as const },
@@ -165,14 +168,14 @@ export function KpiDrawer({ id, state, relatedIds }: { id: KpiId; state: SceneSt
   const points = months.map((m, i) => ({ label: m.label, year: m.year, value: values[i] ?? 0, forecast: i > TODAY_INDEX }));
 
   return (
-    <section className={`kpi-drawer ${relatedIds.includes(id) ? 'related' : ''}`} role="dialog" aria-label={`${kpi.label} details`} data-kpi={id}>
+    <section className={`kpi-drawer ${relatedIds.includes(id) ? 'related' : ''}${overLimit ? ' alert' : ''}`} role="dialog" aria-label={`${kpi.label} details`} data-kpi={id}>
       <header>
         <div>
           <div className="eyebrow">{kpi.label}</div>
           <div className="big">
             <CountText value={kpi.value(state)} decimals={kpi.decimals} />
             <small>{kpi.unit}</small>
-            <span className="sub">{kpi.sub(state)}</span>
+            {sub ? <span className="sub">{sub}</span> : null}
           </div>
         </div>
         <div className="drawer-actions">
@@ -204,6 +207,7 @@ export function KpiDrawer({ id, state, relatedIds }: { id: KpiId; state: SceneSt
             decimals={kpi.decimals}
             cursor={cursor}
             forecastFrom={TODAY_INDEX}
+            limit={limit}
             onHover={(i) => {
               exploreStore.touch();
               if (i != null) asOfStore.setIndex(i);

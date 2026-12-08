@@ -33,11 +33,12 @@ export function createPinMaterial() {
       uPearl: { value: new Color('#f3eee4') },
     },
     vertexShader: /* glsl */ `
-      attribute float aAgup;
-      varying vec3 vN; varying vec3 vV; varying vec3 vC; varying float vAgup; varying float vH;
+      attribute float aAgup; attribute float aOffline;
+      varying vec3 vN; varying vec3 vV; varying vec3 vC; varying float vAgup; varying float vOff; varying float vH;
       void main() {
         vC = instanceColor;
         vAgup = aAgup;
+        vOff = aOffline;
         vH = position.y;
         vec4 mv = modelViewMatrix * instanceMatrix * vec4(position, 1.0);
         vN = normalize(normalMatrix * mat3(instanceMatrix) * normal);
@@ -47,14 +48,14 @@ export function createPinMaterial() {
     `,
     fragmentShader: /* glsl */ `
       uniform float uDay; uniform vec3 uGold; uniform vec3 uPearl;
-      varying vec3 vN; varying vec3 vV; varying vec3 vC; varying float vAgup; varying float vH;
+      varying vec3 vN; varying vec3 vV; varying vec3 vC; varying float vAgup; varying float vOff; varying float vH;
       void main() {
         vec3 n = normalize(vN);
         float facing = abs(dot(n, normalize(vV)));
         float rim = pow(1.0 - facing, 2.0);
         vec3 night = vC * (0.35 + 1.5 * rim) + vec3(1.0) * pow(facing, 8.0) * 0.5 * smoothstep(0.4, 0.75, vH);
         // Day: satin peg lit from the sun direction used by Lighting.tsx.
-        vec3 base = mix(uPearl, uGold, vAgup);
+        vec3 base = mix(mix(uPearl, uGold, vAgup), vec3(0.85, 0.16, 0.16), vOff);
         float lit = 0.55 + 0.45 * max(dot(n, normalize(vec3(-0.42, 0.78, 0.33))), 0.0) + 0.25 * rim;
         vec3 day = base * lit;
         gl_FragColor = vec4(mix(night, day, uDay), 1.0);

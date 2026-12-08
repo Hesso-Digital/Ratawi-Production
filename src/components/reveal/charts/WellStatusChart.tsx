@@ -11,7 +11,8 @@ import type { SceneState } from '../../../scene/ceremonyTimeline';
 import { assetById, padAssetId } from '../../../scene/explore/assets';
 import { exploreStore, useExploreState } from '../../../scene/explore/exploreStore';
 
-const ONLINE = WORLD_WELLS.filter((w) => w.kind === 'online');
+const ONLINE = WORLD_WELLS.filter((w) => w.kind === 'online' && w.status === 'online');
+const OFFLINE = WORLD_WELLS.filter((w) => w.status === 'offline');
 
 
 function Chip({ name, state, id = `well-${name}` }: { name: string; state: SceneState; id?: string }) {
@@ -59,6 +60,18 @@ export function WellStatusChart({ state }: { state: SceneState }) {
           </div>
           <div className="wells-grid">
             {ONLINE.map((w) => (
+              <Chip key={w.name} name={w.name} state={state} />
+            ))}
+          </div>
+        </div>
+      ) : null}
+      {OFFLINE.length ? (
+        <div className="wells-group offline">
+          <div className="wells-head">
+            Offline <b>{OFFLINE.length}</b>
+          </div>
+          <div className="wells-grid">
+            {OFFLINE.map((w) => (
               <Chip key={w.name} name={w.name} state={state} />
             ))}
           </div>

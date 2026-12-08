@@ -32,7 +32,7 @@ import {
 import { cameraAt, type CameraState, type SceneState } from '../ceremonyTimeline';
 import { GAS_MIN_TO_OPERATE_MMSCFD, TARGET_KBOPD } from '../../data/defaults';
 import { WELLS as WELL_CONFIG } from '../../data/ceremonyConfig';
-import { DRAWN_WELL_COUNT } from '../../data/field';
+import { DRAWN_WELL_COUNT, ONLINE_WELL_COUNT } from '../../data/field';
 import type { KpiId } from '../../data/kpis';
 import { frameFrom, wellInspectView } from './wellCamera';
 
@@ -78,26 +78,28 @@ const perWell = (s: SceneState) => (s.wells > 0 ? s.oil / s.wells : 0);
 function wellAsset(w: (typeof WORLD_WELLS)[number]): InspectAsset {
   const center = ground(w.world);
   const isAgup = w.kind === 'agup';
+  const offline = w.status === 'offline';
   return {
     id: `well-${w.name}`,
     name: w.name,
-    role: isAgup ? 'AGUP Phase 1 well · ESP lift' : 'Producing well · gathering line to CPF-1',
+    role: isAgup ? 'AGUP Phase 1 well · ESP lift' : offline ? 'Well offline · not producing' : 'Producing well · gathering line to CPF-1',
     center,
     radius: 1.2,
     hit: { type: 'cylinder', radius: 1.1, height: 2.4 },
     view: wellInspectView(center),
     status: (s) => {
+      if (offline) return { label: 'Offline', tone: 'standby' };
       if (!isAgup) return { label: 'Online', tone: 'gold' };
       if (s.agupIgnite >= 2 && agupOnline(s)) return { label: 'Online', tone: 'gold' };
       if (s.agupIgnite >= 1) return { label: 'Opening', tone: 'gold' };
       return { label: 'Ready', tone: 'standby' };
     },
     rows: (s) => {
-      const flowing = !isAgup || (s.agupIgnite >= 2 && agupOnline(s));
+      const flowing = !offline && (!isAgup || (s.agupIgnite >= 2 && agupOnline(s)));
       return [
         { k: 'Average rate per well', v: flowing ? f1(perWell(s)) : '0.0', unit: 'kbopd' },
-        { k: 'Field wells online', v: `${DRAWN_WELL_COUNT}`, unit: `of ${DRAWN_WELL_COUNT}` },
-        { k: 'Flows to', v: 'CPF-1' },
+        { k: 'Field wells online', v: `${ONLINE_WELL_COUNT}`, unit: `of ${DRAWN_WELL_COUNT}` },
+        offline ? { k: 'Flows to', v: 'Not flowing' } : { k: 'Flows to', v: 'CPF-1' },
       ];
     },
   };
@@ -162,7 +164,7 @@ export const FACILITY_ASSETS: InspectAsset[] = [
           : { label: 'Receiving', tone: 'ok' },
     rows: (s) => [
       { k: 'Oil in', v: f1(s.oil), unit: 'kbopd' },
-      { k: 'Wells online', v: `${DRAWN_WELL_COUNT}`, unit: `of ${DRAWN_WELL_COUNT}` },
+      { k: 'Wells online', v: `${ONLINE_WELL_COUNT}`, unit: `of ${DRAWN_WELL_COUNT}` },
       { k: 'Oil export', v: f1(s.exportKbopd), unit: 'kbopd' },
       { k: 'Gas to AG-25', v: f0(s.gas), unit: 'MMscfd' },
       { k: 'Plant efficiency', v: f1(s.efficiency), unit: '%' },

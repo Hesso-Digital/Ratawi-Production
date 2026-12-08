@@ -26,7 +26,7 @@ function AreaMarker({ m, on }: { m: Marker; on: boolean }) {
     el.style.opacity = (on ? 1 : opacity).toFixed(2);
   });
   return (
-    <Html position={m.position} center occlude={false} zIndexRange={[5, 1]} style={{ pointerEvents: 'auto' }}>
+    <Html position={m.position} center occlude={false} zIndexRange={[1, 0]} style={{ pointerEvents: 'auto' }}>
       <div ref={ref} style={{ transformOrigin: '50% 50%' }}>
         <button
           type="button"

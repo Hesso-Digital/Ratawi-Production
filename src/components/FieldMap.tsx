@@ -162,8 +162,9 @@ function WellMark({ well, live }: { well: Well; live: boolean }) {
   const q = project(well.x, well.y);
   const agup = well.kind === 'agup';
   const r = agup ? 5.6 * U : 4.2 * U;
-  const fill = !agup ? '#ffc247' : live ? '#f5d07a' : '#0e1820';
-  const stroke = !agup ? '#ffe6a3' : live ? '#ffe0a0' : '#f59e0b';
+  const offline = well.status === 'offline';
+  const fill = offline ? '#4a5058' : !agup ? '#ffc247' : live ? '#f5d07a' : '#0e1820';
+  const stroke = offline ? '#ff6b6b' : !agup ? '#ffe6a3' : live ? '#ffe0a0' : '#f59e0b';
   return (
     <g>
       {agup ? (
@@ -204,9 +205,9 @@ export function FieldMap({
 }) {
   const agupLive = wellsOnline >= 31.5;
   const gasLive = gas >= 5;
-  const online = WELLS.filter((w) => w.kind === 'online');
+  const online = WELLS.filter((w) => w.kind === 'online' && w.status === 'online');
   const agup = WELLS.filter((w) => w.kind === 'agup');
-  const flowPool = agupLive ? WELLS : online;
+  const flowPool = agupLive ? WELLS.filter((w) => w.status === 'online') : online;
 
   const grid: string[] = [];
   for (let v = -2600; v <= 5200; v += 260) {
@@ -362,7 +363,7 @@ export function FieldMap({
         />
 
         {WELLS.map((w) => (
-          <WellMark key={w.name} well={w} live={w.kind === 'online' || agupLive} />
+          <WellMark key={w.name} well={w} live={w.status === 'online' && (w.kind === 'online' || agupLive)} />
         ))}
 
         <Facility />
@@ -385,6 +386,10 @@ export function FieldMap({
         <span className="legend-item">
           <i style={{ background: '#ffc247', boxShadow: '0 0 8px #ffc247' }} />
           Online wells
+        </span>
+        <span className="legend-item">
+          <i style={{ background: '#4a5058', border: '1px solid #ff6b6b' }} />
+          Offline wells
         </span>
         <span className="legend-item">
           <i style={{ background: agupLive ? '#f5d07a' : '#0e1820', border: '1px solid #f59e0b' }} />

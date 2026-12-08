@@ -158,8 +158,10 @@ function useInstancedParts(root: Object3D, count: number) {
 
 /** Gold for the existing RT / F wells, matching the pads. */
 const WELL_GOLD = new Color('#ffc247');
+/** Offline wells: the valve light is a dim grey, not gold. */
+const WELL_OFFLINE = new Color('#6b7178');
 
-function WellSet({ name, wells, shadows }: { name: 'wellhead' | 'wellhead_agup'; wells: typeof WORLD_WELLS; shadows: boolean }) {
+function WellSet({ name, wells, shadows, tint = WELL_GOLD }: { name: 'wellhead' | 'wellhead_agup'; wells: typeof WORLD_WELLS; shadows: boolean; tint?: Color }) {
   const gltf = useFieldGLTF(name);
   useMarkLoaded(name);
   const root = useMemo(() => {
@@ -170,13 +172,13 @@ function WellSet({ name, wells, shadows }: { name: 'wellhead' | 'wellhead_agup';
         for (const m of emissiveUnder(r, node)) {
           const base = (m.userData.base as Color | undefined) ?? m.color;
           const strength = Math.max(base.r, base.g, base.b) || 1;
-          m.color.copy(WELL_GOLD).multiplyScalar(strength);
+          m.color.copy(tint).multiplyScalar(strength);
           m.userData.base = m.color.clone();
         }
       }
     }
     return r;
-  }, [gltf, shadows, name]);
+  }, [gltf, shadows, name, tint]);
   const parts = useInstancedParts(root, wells.length);
   const group = useRef<Object3D>(null);
 
@@ -208,13 +210,15 @@ function WellSet({ name, wells, shadows }: { name: 'wellhead' | 'wellhead_agup';
   );
 }
 
-const ONLINE = WORLD_WELLS.filter((w) => w.kind === 'online');
+const ONLINE = WORLD_WELLS.filter((w) => w.kind === 'online' && w.status === 'online');
+const OFFLINE = WORLD_WELLS.filter((w) => w.status === 'offline');
 const AGUP = WORLD_WELLS.filter((w) => w.kind === 'agup');
 
 function WellsGlb({ quality }: { quality: QualityProfile }) {
   return (
     <>
       <WellSet name="wellhead" wells={ONLINE} shadows={quality.shadows} />
+      {OFFLINE.length ? <WellSet name="wellhead" wells={OFFLINE} shadows={quality.shadows} tint={WELL_OFFLINE} /> : null}
       <WellSet name="wellhead_agup" wells={AGUP} shadows={quality.shadows} />
       <Wells quality={quality} hideStatic mastAligned />
     </>
