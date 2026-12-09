@@ -1,22 +1,23 @@
 /**
  * Admin feature switches (three-dot menu, "Admin settings").
  *
- * Gulmira asked for four things to be cut from the hall view. They are hidden
- * by default and an admin can switch each one back on:
+ * Gulmira asked for four things to be cut from the hall view, and later a fifth
+ * option (Labels). They are hidden by default and an admin can switch each one back on:
  *   exploded   the exploded / layered plant view (its button and the 3D layers)
  *   drilldown  click-to-inspect on objects, plants and wells (and the chips that open them)
  *   dayNight   the Day / Night toggle (the look stays fixed Night while off)
  *   flows      the Flows toggle and the animated flows (off: no flow animation)
+ *   labels     show every well and disposal well name all the time (off: names only on hover or click)
  *
  * Persisted in localStorage and mirrored to other tabs (audience screen and
  * /operator) with a BroadcastChannel. No auth or backend: it only reveals UI.
  */
 import { useSyncExternalStore } from 'react';
 
-export type AdminFeatureKey = 'exploded' | 'drilldown' | 'dayNight' | 'flows';
+export type AdminFeatureKey = 'exploded' | 'drilldown' | 'dayNight' | 'flows' | 'labels';
 export type AdminFeatures = Record<AdminFeatureKey, boolean>;
 
-export const ADMIN_FEATURE_KEYS: readonly AdminFeatureKey[] = ['exploded', 'drilldown', 'dayNight', 'flows'];
+export const ADMIN_FEATURE_KEYS: readonly AdminFeatureKey[] = ['exploded', 'drilldown', 'dayNight', 'flows', 'labels'];
 
 /** Labels as shown in the menu. */
 export const ADMIN_FEATURE_LABELS: Record<AdminFeatureKey, string> = {
@@ -24,9 +25,10 @@ export const ADMIN_FEATURE_LABELS: Record<AdminFeatureKey, string> = {
   drilldown: 'Object drilldown (click to inspect)',
   dayNight: 'Day/Night toggle',
   flows: 'Flows toggle',
+  labels: 'Labels (well names)',
 };
 
-export const ADMIN_FEATURE_DEFAULTS: AdminFeatures = { exploded: false, drilldown: false, dayNight: false, flows: false };
+export const ADMIN_FEATURE_DEFAULTS: AdminFeatures = { exploded: false, drilldown: false, dayNight: false, flows: false, labels: false };
 
 const STORAGE_KEY = 'ratawi.adminFeatures.v1';
 const CHANNEL_NAME = 'ratawi-admin-features';

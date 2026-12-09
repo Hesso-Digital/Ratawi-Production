@@ -257,7 +257,7 @@ export function ExplodedLayers({ quality }: { quality: QualityProfile }) {
       tmpM.makeScale(1, span, 1);
       tmpM.setPosition(w.world[0], RESERVOIR_TOP, w.world[1]);
       threads.setMatrixAt(i, tmpM);
-      const lit = w.kind === 'online' || agupLit;
+      const lit = w.kind === 'online' ? w.status === 'connected' : agupLit;
       threads.setColorAt(i, tmpColor.copy(w.kind === 'agup' ? GOLD : CYAN).multiplyScalar(lit ? 1 : 0.25));
     });
     threads.instanceMatrix.needsUpdate = true;
@@ -359,7 +359,7 @@ export function ExplodedLayers({ quality }: { quality: QualityProfile }) {
       {open ? (
         <group>
           <Callout anchor={wellsAnchor} label={wellsLabel}>
-            <span className="k">Wells online</span>
+            <span className="k">Wells connected</span>
             <b>
               <CountText value={kpi.wells} />
               <small> of {WELL_CONFIG.total}</small>

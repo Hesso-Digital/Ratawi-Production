@@ -17,12 +17,12 @@ export const GEOMETRY = {
 
 /**
  * 2. Wells KPI counts (the headline figures, not geometry). The 3D AGUP
- * highlight is the 13 AGUP 2 pads from the client shapefile (field.ts
- * AGUP_PADS); the old 7 model AGUP wells RT-60 to RT-72 are gone.
+ * highlight is the 7 AGUP wells RT-60 to RT-72 (approximate positions, see
+ * wellsLayerConfig.ts); the pads were dropped on 9 Dec 2026.
  */
 export const WELLS = {
   online: 25,
-  agupPads: 'Pad C to Pad O (AGUP 2, client AGUP2_Wellpads_Polygon)',
+  agupWells: 'RT-60, RT-63, RT-66, RT-68, RT-70, RT-71, RT-72 (approximate positions)',
   total: 32,
 } as const;
 
@@ -99,8 +99,8 @@ export const BRAND = {
 export const OPEN_QUESTIONS = {
   /** Brief said "elongated pentagon"; Mohammad's official red-line photo is an 8-vertex chamfered outline (aspect ≈ 1.72). */
   concessionShape: 'photo-8-vertex-unless-client-insists-on-pentagon',
-  /** 7 Dec: AGUP shown as the 13 AGUP 2 pads from the client data; which wells the KPI "7 AGUP wells" means is still open. */
-  agupPads: WELLS.agupPads,
+  /** 9 Dec: pads dropped; AGUP is the 7 wells RT-60..72 at approximate positions until the client sends well centre coordinates. */
+  agupWells: WELLS.agupWells,
   /** In the live well list but not labelled on the wells photo (far-west candidate was RT-06). Kept at the previous grid [4.5, 3.6]. */
   rt10: 'kept-at-previous-grid-not-on-wells-photo',
   /** "Beside the CPF", not labelled on the refs. Live SW grid [4.5, 8.7] is unchanged until confirmed. */

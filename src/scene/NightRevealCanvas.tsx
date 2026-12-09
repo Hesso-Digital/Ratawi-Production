@@ -13,6 +13,7 @@ import { Suspense, useCallback, useState } from 'react';
 import { ACESFilmicToneMapping, SRGBColorSpace, type WebGLRenderer } from 'three';
 import { ExploreCameraRig } from './explore/ExploreCameraRig';
 import { AreaMarkers } from './explore/AreaMarkers';
+import { NameLabels } from './explore/NameLabels';
 import { InspectTargets } from './explore/InspectTargets';
 import { exploreStore } from './explore/exploreStore';
 import { FieldFacilities } from './models/FieldModels';
@@ -110,7 +111,8 @@ export function NightRevealCanvas({
         <ProductionRibbon3D quality={profile} />
         <ViewModeDirector enabled={!locked} />
         {showpiece ? null : showRibbon ? <ProductionRibbon /> : <AnchoredTags />}
-        {locked || showpiece || !features.drilldown ? null : <InspectTargets />}
+        {locked || showpiece ? null : <InspectTargets />}
+        {locked || showpiece ? null : <NameLabels />}
         {locked || showpiece ? null : <AreaMarkers />}
         {locked || showpiece ? null : <AreaFocusHighlight />}
         {profile.bloom ? <PostFX quality={profile} /> : null}

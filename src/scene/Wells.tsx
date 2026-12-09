@@ -6,6 +6,10 @@
  * Ported from design-3d/src/scene.js `buildWell` + the per-frame well block in
  * `RatawiScene.apply`.
  *
+ * Lights: the yellow beacon pins and beams that used to sit on every well meant
+ * nothing once all wells were gold, so producing wells now show only their gold
+ * ground ring. A red pin marks a well that is not connected (grey ring, no beam).
+ *
  * In GLB mode (`mastAligned`), the procedural pad/tree are hidden and the
  * beacon + beam sit on the v2 wellhead's Beacon mast (same yaw as WellSet).
  * The beam is shorter, thinner and fades as the camera gets close. The
@@ -24,10 +28,12 @@ import { useSceneClockRef } from './useSceneClock';
 import type { QualityProfile } from './quality';
 import { beamOpacityForDistance, mastWorldPosition, pinScaleForDistance } from './wellMast';
 
-/** Existing RT / F wells are gold (Naresh, 8 Dec 2026), the same gold as the pads. */
+/** Connected wells are gold (Naresh, 8 Dec 2026). Not connected wells: a grey ring and a red pin (Gulmira, 8 and 9 Dec 2026). */
 const COL_OIL = new Color('#ffc247');
 const COL_AGUP_IDLE = new Color('#ff9a2e');
 const COL_GOLD = new Color('#ffc247');
+const COL_OFFLINE_PIN = new Color('#ff4a4a');
+const COL_OFFLINE_RING = new Color('#7d848c');
 
 const dummy = new Object3D();
 const AGUP_ORDER = WORLD_WELLS.filter((w) => w.kind === 'agup').map((w) => w.name);
@@ -82,6 +88,7 @@ export function Wells({
       beaconGeo: (() => {
         const g = createPinGeometry();
         g.setAttribute('aAgup', new InstancedBufferAttribute(new Float32Array(WORLD_WELLS.map((w) => (w.kind === 'agup' ? 1 : 0))), 1));
+        g.setAttribute('aOffline', new InstancedBufferAttribute(new Float32Array(WORLD_WELLS.map((w) => (w.kind === 'online' && w.status === 'notConnected' ? 1 : 0))), 1));
         return g;
       })(),
       beamGeo: beam,
@@ -144,17 +151,20 @@ export function Wells({
       let ringK = 1;
       let pulse = 1;
 
-      if (w.kind === 'online') {
+      // Not connected: an existing well that is not on the connected list, or an AGUP well before the AGUP switch.
+      const offline = (w.kind === 'online' && w.status === 'notConnected') || (w.kind === 'agup' && agupIgnite < 1);
+      if (offline) {
+        col = COL_OFFLINE_RING;
+        k = 6;
+        beamK = 0;
+        ringK = 0.55;
+      } else if (w.kind === 'online') {
         pulse = quality.microAnimations ? 0.85 + 0.15 * Math.sin(t * 2 + i) : 1;
+        beamK = 0;
       } else {
         const order = AGUP_ORDER.indexOf(w.name);
         const local = Math.min(1, Math.max(0, agupWave * 8 - order));
-        if (agupIgnite < 1) {
-          col = COL_AGUP_IDLE;
-          k = 1.6;
-          beamK = 0;
-          ringK = 0.35;
-        } else if (agupIgnite < 2) {
+        if (agupIgnite < 2) {
           col = COL_AGUP_IDLE;
           k = 7;
           beamK = 0.9;
@@ -175,12 +185,14 @@ export function Wells({
       const beamY = mastAligned ? mast.y + GLB_BEAM_HEIGHT / 2 : y + 0.08 + 0.95 + 1.8 + beaconLift;
 
       // Pin colour is kept moderate (it has its own rim glow); k is tuned for the old flat beacon.
-      const beaconColor = hdr(col, k * 0.32 * (flowsOn ? pulse : 1));
+      const beaconColor = hdr(offline ? COL_OFFLINE_PIN : col, k * 0.32 * (flowsOn && !offline ? pulse : 1));
+      // Only not connected wells and the AGUP wells carry a pin: a connected existing well needs no light.
+      const showPin = offline || w.kind === 'agup';
       const tipY = mastAligned ? beamY + GLB_BEAM_HEIGHT / 2 + 0.05 : beaconY + 0.15;
       const dist = Math.hypot(camera.position.x - beaconX, camera.position.y - tipY, camera.position.z - beaconZ);
       dummy.rotation.set(0, 0, 0);
       dummy.position.set(beaconX, tipY, beaconZ);
-      dummy.scale.setScalar(pinScaleForDistance(dist) * (w.kind === 'agup' ? 1.08 : 1));
+      dummy.scale.setScalar(showPin ? pinScaleForDistance(dist) * (w.kind === 'agup' ? 1.08 : 1) : 0.0001);
       dummy.updateMatrix();
       beacon.setMatrixAt(i, dummy.matrix);
       beacon.setColorAt(i, beaconColor);

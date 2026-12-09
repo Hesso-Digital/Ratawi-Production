@@ -35,15 +35,18 @@ describe('scene controls follow the admin switches', () => {
 });
 
 describe('Admin settings in the three-dot menu', () => {
-  it('lists the four switches, all off, and flips them', () => {
+  it('lists the five switches, all off, and flips them', () => {
     const { container } = render(<AdminMenu />);
     act(() => screen.getByLabelText('Open admin menu').click());
     const section = container.querySelector('[data-admin-settings]')!;
     expect(section.textContent).toContain('Admin settings');
-    const labels = ['Exploded view', 'Object drilldown (click to inspect)', 'Day/Night toggle', 'Flows toggle'];
+    const labels = ['Exploded view', 'Object drilldown (click to inspect)', 'Day/Night toggle', 'Flows toggle', 'Labels (well names)'];
     for (const l of labels) expect(section.textContent).toContain(l);
     const switches = [...section.querySelectorAll<HTMLElement>('[role="switch"]')];
-    expect(switches.map((s) => s.getAttribute('aria-checked'))).toEqual(['false', 'false', 'false', 'false']);
+    expect(switches.map((s) => s.getAttribute('aria-checked'))).toEqual(['false', 'false', 'false', 'false', 'false']);
+    act(() => switches[4].click());
+    expect(adminFeatures.get().labels).toBe(true);
+    act(() => switches[4].click());
     act(() => switches[2].click());
     expect(adminFeatures.get().dayNight).toBe(true);
     expect(switches[2].getAttribute('aria-checked')).toBe('true');

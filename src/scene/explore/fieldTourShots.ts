@@ -4,7 +4,7 @@
  * the flies. Every pose is run through adaptView() for the live aspect.
  */
 import gsap from 'gsap';
-import { AGUP_PADS_WORLD, CPF_WORLD, EXPORT_LINE_WORLD, heightAt } from '../world';
+import { AGUP_WELLS, CPF_WORLD, EXPORT_LINE_WORLD, heightAt } from '../world';
 import type { CameraState } from '../ceremonyTimeline';
 import { frameFrom, wellInspectView } from './wellCamera';
 import { AGUP_LABEL, NORTH_LABEL, SOUTH_LABEL, presetById, VIEW_PRESETS } from './assets';
@@ -46,14 +46,14 @@ function groundLift(x: number, z: number, y: number): [number, number, number] {
   return [x, heightAt(x, z) + y, z];
 }
 
-/** The AGUP 2 pad nearest CPF-1 (Pad H on the client data): the tour's AGUP close-up. */
-function closestPad() {
-  return AGUP_PADS_WORLD.reduce((best, p) =>
+/** The AGUP well nearest CPF-1: the tour's AGUP close-up. */
+function closestAgupWell() {
+  return AGUP_WELLS.reduce((best, p) =>
     Math.hypot(p.world[0] - CPF_WORLD[0], p.world[1] - CPF_WORLD[1]) < Math.hypot(best.world[0] - CPF_WORLD[0], best.world[1] - CPF_WORLD[1]) ? p : best,
   );
 }
 
-function padCloseUp(p: (typeof AGUP_PADS_WORLD)[number]): CameraState {
+function agupWellCloseUp(p: (typeof AGUP_WELLS)[number]): CameraState {
   const center: [number, number, number] = [p.world[0], heightAt(p.world[0], p.world[1]), p.world[1]];
   return wellInspectView(center);
 }
@@ -85,9 +85,9 @@ export function buildTourShots(): Shot[] {
   const spp = preset('spp');
   const north = preset('north');
   const south = preset('south');
-  const pad = closestPad();
-  const well = padCloseUp(pad);
-  const padCaption = `AGUP ${pad.name}`;
+  const agupWell = closestAgupWell();
+  const well = agupWellCloseUp(agupWell);
+  const padCaption = `AGUP ${agupWell.name}`;
   const cpfTarget = cpf.target;
   const ag25Target = ag25.target;
   const sppTarget = spp.target;

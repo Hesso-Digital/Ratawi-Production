@@ -25,6 +25,7 @@ export function LineChart({
   cursor,
   onHover,
   forecastFrom,
+  limit,
 }: {
   points: LinePoint[];
   domain: [number, number];
@@ -37,6 +38,8 @@ export function LineChart({
   onHover?: (index: number | null) => void;
   /** Index of the last actual month; the line after it is drawn as the forecast. */
   forecastFrom?: number;
+  /** Readings above this value are marked red (BSW, salt). */
+  limit?: number;
 }) {
   const [hover, setHover] = useState<number | null>(null);
   const n = points.length;
@@ -122,17 +125,22 @@ export function LineChart({
             </text>
           </g>
         ))}
-        {points.map((p, i) => (
-          <circle
-            key={p.label}
-            cx={x(i)}
-            cy={y(p.value)}
-            r={hover === i ? 5 : 3}
-            fill={hasForecast && i > split ? '#0a0b10' : color}
-            stroke={hasForecast && i > split ? fc : color}
-            strokeWidth={1.5}
-          />
-        ))}
+        {points.map((p, i) => {
+          // A reading above its limit is marked red, the same red as the limit line.
+          const over = limit !== undefined && p.value > limit;
+          return (
+            <circle
+              key={p.label}
+              cx={x(i)}
+              cy={y(p.value)}
+              r={hover === i ? 5 : over ? 4 : 3}
+              fill={over ? CHART.red : hasForecast && i > split ? '#0a0b10' : color}
+              stroke={over ? CHART.red : hasForecast && i > split ? fc : color}
+              strokeWidth={1.5}
+              data-over-limit={over ? 'true' : undefined}
+            />
+          );
+        })}
         {cursor !== undefined ? (
           <g>
             <line x1={x(cursor)} x2={x(cursor)} y1={PAD.t} y2={H - PAD.b} stroke={CHART.gold} strokeWidth={1.4} />

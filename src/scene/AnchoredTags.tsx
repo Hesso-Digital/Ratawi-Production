@@ -56,7 +56,7 @@ function SceneTag({ position, primary = false, tone, children }: { position: [nu
 export function AnchoredTags() {
   const state = useSceneSnapshot();
   const agupLabel =
-    state.agupIgnite === 0 ? 'Ready' : state.agupIgnite === 1 ? 'Armed' : 'Online';
+    state.agupIgnite === 0 ? 'Not connected' : state.agupIgnite === 1 ? 'Connecting' : 'Connected';
 
   return (
     <>
@@ -81,7 +81,7 @@ export function AnchoredTags() {
         </span>
       </SceneTag>
       <SceneTag position={at(agupCentroid[0], agupCentroid[1], 2.6)} tone="amber">
-        <span className="k">AGUP pads</span>
+        <span className="k">AGUP wells</span>
         <span className="v">{agupLabel}</span>
       </SceneTag>
       <SceneTag position={at(EXPORT_LINE_WORLD[4][0], EXPORT_LINE_WORLD[4][1], 1.2)}>

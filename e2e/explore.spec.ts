@@ -43,16 +43,16 @@ test('explore: orbit, viewpoints, inspect CPF-1 and a wellhead, cue returns to s
   const cpf = await project(audience, 'cpf1');
   await audience.mouse.click(cpf.x, cpf.y);
   await expect(audience.locator('.explore-panel')).toBeVisible();
-  await expect(audience.locator('.explore-panel h2')).toHaveText(/CPF-1|Pad /);
+  await expect(audience.locator('.explore-panel h2')).toHaveText(/CPF-1|RT-/);
 
-  // Esc closes; then inspect an AGUP pad from the AGUP viewpoint.
+  // Esc closes; then inspect an AGUP well from the AGUP viewpoint.
   await audience.keyboard.press('Escape');
   await expect(audience.locator('.explore-panel')).toHaveCount(0);
   await audience.keyboard.press('4');
   await audience.waitForTimeout(2200);
-  const well = await project(audience, 'pad-H');
+  const well = await project(audience, 'well-RT-68');
   await audience.mouse.click(well.x, well.y);
-  await expect(audience.locator('.explore-panel h2')).toHaveText(/Pad /);
+  await expect(audience.locator('.explore-panel h2')).toHaveText(/RT-/);
 
   // An operator cue hands control back to the show camera and closes the panel.
   const operator = await context.newPage();
@@ -87,8 +87,8 @@ test('interactive data: KPI drawer, scrubber, well chip flies to the well in 3D'
   // Wells tile: clicking a well chip selects it in 3D and opens its panel.
   await page.click('.reveal-kpi[data-kpi="wells"]');
   await expect(page.locator('.kpi-drawer[data-kpi="wells"] .well-chip')).toHaveCount(45 + 13);
-  await page.click('.well-chip[data-well="Pad H"]');
-  await expect(page.locator('.explore-panel h2')).toHaveText('Pad H');
+  await page.click('.well-chip[data-well="RT-68"]');
+  await expect(page.locator('.explore-panel h2')).toHaveText('RT-68');
   await expect(page.locator('.reveal-kpi[data-kpi="wells"]')).toHaveClass(/related/);
 
   // Back to show collapses the panels.

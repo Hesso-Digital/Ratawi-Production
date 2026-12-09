@@ -65,7 +65,7 @@ function concessionCentroid(): Vec2 {
   return centroid(CONCESSION_WORLD);
 }
 
-/** Centre of a zone: its wells and pads, or the middle of that half of the concession when it has none. */
+/** Centre of a zone: its wells, or the middle of that half of the concession when it has none. */
 function zoneCentroid(zone: FieldZone): Vec2 {
   const pts = zonePoints(zone);
   if (pts.length) return centroid(pts);

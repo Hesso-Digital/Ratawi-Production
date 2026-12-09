@@ -3,18 +3,16 @@
  * (official red concession outline, SPP / CPF-1 satellite, and the wells
  * photograph). Grid: +x east, +y south, origin reference CPF-1 at [6.2, 6.5].
  * Facilities and the concession are true scale from the 7 Dec GIS files (below);
- * the wells layer (RT wells, AGUP 1 pads, DD disposal wells) is true scale from the ALL_Wellpads sheet.
+ * the wells layer (RT wells at the client's pad-interior points, DD disposal wells) is true scale from the ALL_Wellpads sheet; further wells are approximate (see wellsLayerConfig.ts).
  *
  * Open questions for the client (names, RT-10, pentagon wording, AG-25 seat,
  * export heading) live in src/data/ceremonyConfig.ts OPEN_QUESTIONS so an
  * answer can be swapped later without hunting through this file.
  */
 
-import { ONLINE_25_WELL_NAMES, WELLS_LAYER_CONFIG } from './wellsLayerConfig';
+import { APPROXIMATE_WELLS, ONLINE_25_WELL_NAMES, WELLS_LAYER_CONFIG } from './wellsLayerConfig';
 import {
   GEO_AG25_CENTROID,
-  GEO_AGUP1_PADS,
-  GEO_AGUP2_PADS,
   GEO_DISPOSAL_WELLS,
   GEO_RT_WELLS,
   GEO_AG25_FOOTPRINT,
@@ -60,63 +58,74 @@ export const EXPORT_END: Grid = EXPORT_LINE[EXPORT_LINE.length - 1];
 
 export type WellKind = 'online' | 'agup';
 
+/**
+ * Connected to CPF-1 (gold marker, gathering line) or not connected (grey marker,
+ * red indicator, no line). This is the status BEFORE the AGUP switch: the AGUP wells
+ * (kind 'agup') start not connected and become connected when the AGUP switch is on.
+ */
+export type WellStatus = 'connected' | 'notConnected';
+
+/** 'file' = position from the client ALL_Wellpads sheet; 'approximate' = earlier dataset, see wellsLayerConfig.ts. */
+export type WellSource = 'file' | 'approximate';
+
 export type Well = {
   name: string;
   x: number;
   y: number;
   kind: WellKind;
+  /**
+   * The client files carry no status column, so this comes from the connected
+   * list in wellsLayerConfig.ts (ONLINE_25_WELL_NAMES) and the AGUP set.
+   */
+  status: WellStatus;
+  source: WellSource;
 };
 
 /**
- * The wells layer: the existing AGUP 1 RT wells from the client ALL_Wellpads
- * sheet (true positions). wellSet in wellsLayerConfig.ts picks all 45 or only
- * the online ones. They are existing producers, so all draw as online (gold);
- * the AGUP highlight and switch live on the AGUP 2 pads below.
+ * The wells layer, all drawn as points (no pads, 9 Dec 2026):
+ * - the 45 RT / F wells from the client ALL_Wellpads sheet (source 'file'; the sheet
+ *   gives a point inside each wellpad, the real well centres have been requested);
+ *   wellSet in wellsLayerConfig.ts picks all 45 or only the connected ones;
+ * - the wells that are not in the files (source 'approximate'): RT-10, RT-56 and RT-79
+ *   (connected) and the 7 AGUP wells RT-60 to RT-72, from APPROXIMATE_WELLS.
+ * The AGUP highlight and switch act on the AGUP wells (kind 'agup').
  */
-const ONLINE_25 = new Set<string>(ONLINE_25_WELL_NAMES);
-export const WELLS: Well[] = GEO_RT_WELLS.filter((w) => WELLS_LAYER_CONFIG.wellSet === 'all45' || ONLINE_25.has(w.name)).map((w) => ({
+const CONNECTED_25 = new Set<string>(ONLINE_25_WELL_NAMES);
+const FILE_WELLS: Well[] = GEO_RT_WELLS.filter((w) => WELLS_LAYER_CONFIG.wellSet === 'all45' || CONNECTED_25.has(w.name)).map((w) => ({
   name: w.name,
   x: w.centroid[0],
   y: w.centroid[1],
-  kind: 'online',
+  kind: 'online' as const,
+  status: CONNECTED_25.has(w.name) ? ('connected' as const) : ('notConnected' as const),
+  source: 'file' as const,
 }));
+const APPROX_WELLS: Well[] = APPROXIMATE_WELLS.map((w) => ({
+  name: w.name,
+  x: w.x,
+  y: w.y,
+  kind: w.kind,
+  status: w.kind === 'online' && CONNECTED_25.has(w.name) ? ('connected' as const) : ('notConnected' as const),
+  source: 'approximate' as const,
+}));
+export const WELLS: Well[] = [...FILE_WELLS, ...APPROX_WELLS];
 
-/**
- * How many existing RT / F wells the wells layer draws: 45 with wellSet
- * 'all45', 22 with 'online25' (3 of the 25 online names are not in the client
- * sheet). The dashboard "Wells online" figure uses this count (8 Dec 2026).
- */
+/** Wells drawn: 55 (45 from the file, 10 approximate). */
 export const DRAWN_WELL_COUNT = WELLS.length;
+/** Existing (non AGUP) wells connected before the AGUP switch: 22 from the file plus RT-10, RT-56, RT-79 = 25. */
+export const CONNECTED_WELL_COUNT = WELLS.filter((w) => w.status === 'connected').length;
+/** Not connected before the AGUP switch: 23 file wells plus the 7 AGUP wells = 30. */
+export const NOT_CONNECTED_WELL_COUNT = DRAWN_WELL_COUNT - CONNECTED_WELL_COUNT;
+/** The AGUP wells the switch connects (7). */
+export const AGUP_WELL_COUNT = WELLS.filter((w) => w.kind === 'agup').length;
+export const FILE_WELL_COUNT = FILE_WELLS.length;
+export const APPROXIMATE_WELL_COUNT = APPROX_WELLS.length;
 
 export type FieldPoint = { name: string; x: number; y: number };
-
-/** Existing AGUP 1 pads PAD01 to PAD14 (no PAD13 in the data): flat gold markers under the RT wells. */
-export const AGUP1_PADS: FieldPoint[] = GEO_AGUP1_PADS.map((p) => ({ name: p.name, x: p.centroid[0], y: p.centroid[1] }));
 
 /** UNCONFIRMED AGUP 2 water disposal wells DD01 to DD08; empty when WELLS_LAYER_CONFIG.showDisposalWells is false. */
 export const DISPOSAL_WELLS: FieldPoint[] = WELLS_LAYER_CONFIG.showDisposalWells
   ? GEO_DISPOSAL_WELLS.map((p) => ({ name: p.name, x: p.centroid[0], y: p.centroid[1] }))
   : [];
-
-export type AgupPad = {
-  name: string;
-  /** AGUP 2 sub-phase from the shapefile (2A or 2B). */
-  phase: '2A' | '2B';
-  /** Pad centroid, grid units. */
-  x: number;
-  y: number;
-  /** True-scale pad outline, grid units. */
-  footprint: Grid[];
-};
-
-/** AGUP 2 well pads C to O (client AGUP2_Wellpads_Polygon shapefile). These carry the AGUP highlight and the AGUP online switch. */
-export const AGUP_PADS: AgupPad[] = GEO_AGUP2_PADS.map((p) => ({
-  name: p.name,
-  phase: p.phase,
-  x: p.centroid[0],
-  y: p.centroid[1],
-  footprint: grids(p.footprint),
-}));
 
 const KX = 1 / 0.00669;
 const C0: Grid = [478, 1436];

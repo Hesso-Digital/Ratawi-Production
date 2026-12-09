@@ -33,6 +33,8 @@ export type ExploreState = {
   exploreSeq: number;
   /** Incremented to ask the rig to yaw the view so north is up, keeping target and distance. */
   northUpSeq: number;
+  /** Well whose name label a click pinned while Object drilldown is off. */
+  labelId: string | null;
   /** KPI whose detail drawer is open (explore mode only). */
   kpiId: KpiId | null;
   /** Focused area (keys 1–8). Null in show mode and before a viewpoint is chosen. */
@@ -49,6 +51,7 @@ let state: ExploreState = {
   returnSeq: 0,
   exploreSeq: 0,
   northUpSeq: 0,
+  labelId: null,
   kpiId: null,
   areaId: null,
 };
@@ -83,8 +86,12 @@ export const exploreStore = {
   },
   /** Select an asset and fly the camera to frame it. */
   inspect(id: string) {
-    // Object drilldown is an admin switch (off by default): no click-to-inspect while it is hidden.
-    if (!adminFeatures.get().drilldown) return;
+    // Object drilldown is an admin switch (off by default): no popup and no camera fly while it is hidden.
+    // A click on a well still pins its name label (click again to clear it).
+    if (!adminFeatures.get().drilldown) {
+      if (/^(well|dd)-/.test(id)) set({ labelId: state.labelId === id ? null : id });
+      return;
+    }
     set({ selectedId: id, fly: { kind: 'asset', id, seq: ++seq } });
   },
   flyToPreset(id: string) {
@@ -106,7 +113,7 @@ export const exploreStore = {
     set({ northUpSeq: state.northUpSeq + 1 });
   },
   backToShow() {
-    set({ selectedId: null, hoveredId: null, kpiId: null, areaId: null, returnSeq: state.returnSeq + 1 });
+    set({ selectedId: null, labelId: null, hoveredId: null, kpiId: null, areaId: null, returnSeq: state.returnSeq + 1 });
   },
   /** Open a KPI's detail drawer; this also starts free roam (panels only expand in explore). */
   openKpi(id: KpiId | null) {
@@ -119,13 +126,15 @@ export const exploreStore = {
   },
   /** Test/reset hook: back to a clean show state. */
   reset() {
-    set({ mode: 'show', hoveredId: null, selectedId: null, fly: null, kpiId: null, areaId: null, northUpSeq: 0 });
+    set({ mode: 'show', hoveredId: null, selectedId: null, labelId: null, fly: null, kpiId: null, areaId: null, northUpSeq: 0 });
   },
 };
 
-// Switching drilldown off closes an open detail panel and clears hover.
+// Switching drilldown off closes an open detail panel.
 adminFeatures.subscribe(() => {
-  if (!adminFeatures.get().drilldown && (state.selectedId !== null || state.hoveredId !== null)) set({ selectedId: null, hoveredId: null });
+  if (!adminFeatures.get().drilldown && state.selectedId !== null) set({ selectedId: null });
+  // A pinned name label belongs to drilldown-off mode; the popup takes over once it is on.
+  if (adminFeatures.get().drilldown && state.labelId !== null) set({ labelId: null });
 });
 
 export function useExploreState(): ExploreState {

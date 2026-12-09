@@ -13,3 +13,14 @@ export function tagStyleForDistance(d: number, primary: boolean): { scale: numbe
 export function markerStyleForDistance(d: number): { scale: number; opacity: number } {
   return { scale: Math.min(1, Math.max(0.55, 70 / Math.max(1, d))), opacity: Math.min(1, Math.max(0.35, (240 - d) / 120)) };
 }
+
+/**
+ * Well name labels. A hover or click label is always fully visible (it only
+ * shrinks a little with distance). Permanent labels (admin switch "Labels") also
+ * fade with distance, more gently than the data tags, so a whole-field view is not a wall of text.
+ */
+export function nameLabelStyleForDistance(d: number, permanent: boolean): { scale: number; opacity: number } {
+  const scale = Math.min(1, Math.max(0.55, 70 / Math.max(1, d)));
+  const opacity = permanent ? Math.min(1, Math.max(0, (400 - d) / 160)) : 1;
+  return { scale, opacity };
+}
