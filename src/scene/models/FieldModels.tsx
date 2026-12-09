@@ -13,7 +13,6 @@ import { dayBlend } from '../../state/sceneSettings';
 import { hdr } from '../shaders/materials';
 import { CPF1 } from '../facilities/CPF1';
 import { AG25 } from '../facilities/AG25';
-import { AgupPads } from '../AgupPads';
 import { WellsLayerMarkers } from '../WellsLayerMarkers';
 import { Wells } from '../Wells';
 import type { QualityProfile } from '../quality';
@@ -156,9 +155,9 @@ function useInstancedParts(root: Object3D, count: number) {
   }, [root, count]);
 }
 
-/** Gold for the existing RT / F wells, matching the pads. */
+/** Gold for the connected RT / F wells. */
 const WELL_GOLD = new Color('#ffc247');
-/** Offline wells: the valve light is a dim grey, not gold. */
+/** Not connected wells: the valve light is a dim grey, not gold. */
 const WELL_OFFLINE = new Color('#6b7178');
 
 function WellSet({ name, wells, shadows, tint = WELL_GOLD }: { name: 'wellhead' | 'wellhead_agup'; wells: typeof WORLD_WELLS; shadows: boolean; tint?: Color }) {
@@ -210,8 +209,8 @@ function WellSet({ name, wells, shadows, tint = WELL_GOLD }: { name: 'wellhead' 
   );
 }
 
-const ONLINE = WORLD_WELLS.filter((w) => w.kind === 'online' && w.status === 'online');
-const OFFLINE = WORLD_WELLS.filter((w) => w.status === 'offline');
+const ONLINE = WORLD_WELLS.filter((w) => w.kind === 'online' && w.status === 'connected');
+const OFFLINE = WORLD_WELLS.filter((w) => w.kind === 'online' && w.status === 'notConnected');
 const AGUP = WORLD_WELLS.filter((w) => w.kind === 'agup');
 
 function WellsGlb({ quality }: { quality: QualityProfile }) {
@@ -261,7 +260,6 @@ export function FieldFacilities({ quality }: { quality: QualityProfile }) {
           {hasFieldModel('wellhead_agup') ? <WellsGlb quality={quality} /> : <Wells quality={quality} />}
         </Slot>
       )}
-      <AgupPads />
       <WellsLayerMarkers />
       <Slot name="export_marker" fallback={null}>
         <ExportMarkersGlb shadows={quality.shadows} />

@@ -10,7 +10,7 @@ import {
   LIMITS,
   TARGET_KBOPD,
 } from './defaults';
-import { DRAWN_WELL_COUNT, ONLINE_WELL_COUNT } from './field';
+import { DRAWN_WELL_COUNT } from './field';
 import type { Snapshot } from './types';
 
 export type KpiId = 'oil' | 'wells' | 'export' | 'gas' | 'bsw' | 'salt' | 'efficiency';
@@ -57,11 +57,11 @@ export const KPIS: KpiDef[] = [
   },
   {
     id: 'wells',
-    label: 'Wells online',
+    label: 'Wells connected',
     unit: `of ${DRAWN_WELL_COUNT}`,
     decimals: 0,
-    // The drawn wells layer (client ALL_Wellpads sheet): wells on the online list. The rest are drawn offline.
-    value: () => ONLINE_WELL_COUNT,
+    // Connected wells out of every drawn well: 25 now, 32 once the AGUP wells are switched on. The rest are drawn not connected.
+    value: (s) => s.wells,
     // No subtext: it is only kept where a limit applies (Gulmira, 8 Dec 2026).
     sub: () => '',
     tone: (s) => (s.wells > (s.currentWells ?? 25) + 0.5 ? (isGold(s.oil, s.targetKbopd ?? TARGET_KBOPD) ? 'gold' : 'default') : 'default'),

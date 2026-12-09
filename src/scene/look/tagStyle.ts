@@ -15,7 +15,7 @@ export function markerStyleForDistance(d: number): { scale: number; opacity: num
 }
 
 /**
- * Well / pad name labels. A hover or click label is always fully visible (it only
+ * Well name labels. A hover or click label is always fully visible (it only
  * shrinks a little with distance). Permanent labels (admin switch "Labels") also
  * fade with distance, more gently than the data tags, so a whole-field view is not a wall of text.
  */

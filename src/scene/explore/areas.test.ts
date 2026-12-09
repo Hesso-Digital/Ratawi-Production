@@ -26,7 +26,7 @@ describe('areas', () => {
     expect(flySecondsFor('preset', 'aerial').duration).toBe(1.6);
     expect(flySecondsFor('preset', 'agup').duration).toBe(1.6);
     expect(flySecondsFor('preset', 'cpf1').duration).toBe(1.5);
-    expect(flySecondsFor('asset', 'pad-H').duration).toBe(1.5);
+    expect(flySecondsFor('asset', 'well-RT-68').duration).toBe(1.5);
     expect(flySecondsFor('preset', 'aerial').arc).toBe(true);
   });
 

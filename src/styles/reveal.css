@@ -2123,3 +2123,42 @@ button.reveal-compass:focus-visible {
 .reveal-bottom-dock .reveal-kpi.alert .s {
   color: var(--ratawi-critical);
 }
+
+/* Well legend, bottom left above the KPI dock: Connected (gold + line) vs Not connected (grey + red pin, no line). */
+.well-legend {
+  position: absolute;
+  left: var(--hud-gutter, 56px);
+  bottom: calc(var(--reveal-dock-height, 170px) + 18px);
+  display: grid;
+  gap: 6px;
+  width: max-content;
+  padding: 8px 12px 8px 10px;
+  border-radius: 8px;
+  background: rgba(8, 14, 24, 0.55);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  font-size: 12px;
+  color: var(--ratawi-text, #e8eef2);
+}
+.well-legend-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.well-legend-row .lbl {
+  min-width: 92px;
+  letter-spacing: 0.02em;
+}
+.well-legend-row b {
+  font-family: var(--ratawi-font-numeric);
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  color: var(--ratawi-text-strong, #fff);
+}
+:root[data-time-of-day='day'] .well-legend {
+  background: rgba(255, 255, 255, 0.72);
+  border-color: rgba(30, 40, 60, 0.18);
+  color: #243044;
+}
+:root[data-time-of-day='day'] .well-legend-row b {
+  color: #111a2a;
+}

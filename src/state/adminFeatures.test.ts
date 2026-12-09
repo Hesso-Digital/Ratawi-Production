@@ -16,7 +16,7 @@ describe('admin features', () => {
       'Object drilldown (click to inspect)',
       'Day/Night toggle',
       'Flows toggle',
-      'Labels (well and pad names)',
+      'Labels (well names)',
     ]);
     expect(adminFeatures.get()).toEqual({ exploded: false, drilldown: false, dayNight: false, flows: false, labels: false });
     expect(ADMIN_FEATURE_DEFAULTS).toEqual(adminFeatures.get());
@@ -83,9 +83,9 @@ describe('name labels with drilldown off', () => {
     expect(exploreStore.get().selectedId).toBeNull();
     expect(exploreStore.get().fly).toBeNull();
     expect(exploreStore.get().labelId).toBe('well-RT-13');
-    exploreStore.inspect('pad-H');
-    expect(exploreStore.get().labelId).toBe('pad-H');
-    exploreStore.inspect('pad-H');
+    exploreStore.inspect('well-RT-68');
+    expect(exploreStore.get().labelId).toBe('well-RT-68');
+    exploreStore.inspect('well-RT-68');
     expect(exploreStore.get().labelId).toBeNull();
   });
 

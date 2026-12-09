@@ -10,8 +10,6 @@
 import {
   AG25,
   AG25_FOOTPRINT,
-  AGUP1_PADS,
-  AGUP_PADS,
   CONCESSION,
   CPF1_FOOTPRINT,
   CPF,
@@ -57,7 +55,7 @@ export const AG25_FOOTPRINT_WORLD = toWorldList(AG25_FOOTPRINT);
  * whole-field camera, but only so much: at 0.3 the CPF-1 model (4.7 x 3.8
  * units, about 1.35 x 1.1 km) is about 1.5 times its real fence line, the
  * AG-25 model keeps a clear gap from it at its true position 1.36 km south,
- * and the nearest AGUP 2 pad (Pad H, 1 km west) stays clear of both.
+ * and the AGUP wells stay clear of both.
  */
 export const FACILITY_MODEL_SCALE = 0.3;
 
@@ -78,49 +76,29 @@ export const GAS_LINE_WORLD: Vec2[] = [
 
 export type WorldWell = Well & { world: Vec2; parentWorld: Vec2 };
 
-const PRODUCING = WELLS.filter((w) => w.status === 'online');
+const CONNECTED_POOL = WELLS.filter((w) => w.status === 'connected');
 
 function buildWorldWells(): WorldWell[] {
   return WELLS.map((w) => ({
     ...w,
     world: toWorld([w.x, w.y]),
-    // Gathering lines run through producing wells only.
-    parentWorld: toWorld(parentOf(w, PRODUCING)),
+    // Gathering lines run to CPF-1 through connected wells only.
+    parentWorld: toWorld(parentOf(w, CONNECTED_POOL)),
   }));
 }
 
 export const WORLD_WELLS = buildWorldWells();
+/** The AGUP wells: not connected until the AGUP switch is on. The AGUP highlight, camera jump and switch all use these. */
 export const AGUP_WELLS = WORLD_WELLS.filter((w) => w.kind === 'agup');
-export const ONLINE_WELLS = WORLD_WELLS.filter((w) => w.kind === 'online' && w.status === 'online');
-/** Drawn wells that are not producing: no gathering flow, grey ring and a red marker. */
-export const OFFLINE_WELLS = WORLD_WELLS.filter((w) => w.status === 'offline');
+/** Existing wells that are connected to CPF-1 (gold marker, gathering line). */
+export const ONLINE_WELLS = WORLD_WELLS.filter((w) => w.kind === 'online' && w.status === 'connected');
+/** Existing wells that are not connected: grey marker, red pin, no line. */
+export const OFFLINE_WELLS = WORLD_WELLS.filter((w) => w.kind === 'online' && w.status === 'notConnected');
 
-export type WorldPad = {
-  name: string;
-  phase: '2A' | '2B';
-  /** Pad centroid on the ground. */
-  world: Vec2;
-  /** True-scale pad outline. */
-  footprint: Vec2[];
-  /** AGUP flowlines run from each pad straight to CPF-1. */
-  parentWorld: Vec2;
-};
-
-/** AGUP 2 pads C to O: the AGUP highlight, the AGUP camera jump and the AGUP online switch all use these. */
-export const AGUP_PADS_WORLD: WorldPad[] = AGUP_PADS.map((p) => ({
-  name: p.name,
-  phase: p.phase,
-  world: toWorld([p.x, p.y]),
-  footprint: toWorldList(p.footprint),
-  parentWorld: CPF_WORLD,
-}));
-
-/** Ground points that stand for "AGUP" in camera framing and tags: the pads, plus any AGUP-kind wells. */
-export const AGUP_POINTS: Vec2[] = [...AGUP_PADS_WORLD.map((p) => p.world), ...AGUP_WELLS.map((w) => w.world)];
+/** Ground points that stand for "AGUP" in camera framing and tags: the AGUP wells. */
+export const AGUP_POINTS: Vec2[] = AGUP_WELLS.map((w) => w.world);
 
 export type WorldPoint = { name: string; world: Vec2 };
-/** Existing AGUP 1 pads, ground markers only. */
-export const AGUP1_PADS_WORLD: WorldPoint[] = AGUP1_PADS.map((p) => ({ name: p.name, world: toWorld([p.x, p.y]) }));
 /** UNCONFIRMED DD01 to DD08 disposal wells (see wellsLayerConfig.ts). */
 export const DISPOSAL_WELLS_WORLD: WorldPoint[] = DISPOSAL_WELLS.map((p) => ({ name: p.name, world: toWorld([p.x, p.y]) }));
 
@@ -131,11 +109,9 @@ export function zoneOf(world: Vec2): FieldZone {
   return world[1] < CPF_WORLD[1] ? 'north' : 'south';
 }
 
-/** Everything a North / South jump should frame: wells when there are any, AGUP pads always. */
+/** Everything a North / South jump should frame: the wells in that half. */
 export function zonePoints(zone: FieldZone): Vec2[] {
-  const wells = WORLD_WELLS.filter((w) => zoneOf(w.world) === zone).map((w) => w.world);
-  const pads = AGUP_PADS_WORLD.filter((p) => zoneOf(p.world) === zone).map((p) => p.world);
-  return [...wells, ...pads];
+  return WORLD_WELLS.filter((w) => zoneOf(w.world) === zone).map((w) => w.world);
 }
 
 /** Concession part on one side of CPF-1's northing, for when a zone has nothing else to frame. */

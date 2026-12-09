@@ -40,7 +40,7 @@ describe('Admin settings in the three-dot menu', () => {
     act(() => screen.getByLabelText('Open admin menu').click());
     const section = container.querySelector('[data-admin-settings]')!;
     expect(section.textContent).toContain('Admin settings');
-    const labels = ['Exploded view', 'Object drilldown (click to inspect)', 'Day/Night toggle', 'Flows toggle', 'Labels (well and pad names)'];
+    const labels = ['Exploded view', 'Object drilldown (click to inspect)', 'Day/Night toggle', 'Flows toggle', 'Labels (well names)'];
     for (const l of labels) expect(section.textContent).toContain(l);
     const switches = [...section.querySelectorAll<HTMLElement>('[role="switch"]')];
     expect(switches.map((s) => s.getAttribute('aria-checked'))).toEqual(['false', 'false', 'false', 'false', 'false']);

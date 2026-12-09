@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { WELLS } from '../../data/field';
-import { AGUP_PADS_WORLD, toWorld } from '../world';
+import { AGUP_WELLS, toWorld } from '../world';
 import {
   CPF_MESH_BOX,
   azimuthTowardOffset,
@@ -28,25 +28,16 @@ describe('wellCamera', () => {
     expect(azimuthTowardOffset(0, -1)).toBeCloseTo(-90, 5);
   });
 
-  it("an AGUP pad's inspect ray does not pass through the CPF-1 box", () => {
-    // Pad H is the AGUP 2 pad closest to CPF-1 (south-west of it).
-    const p = AGUP_PADS_WORLD.find((pad) => pad.name === 'Pad H');
-    expect(p).toBeTruthy();
-    const center: [number, number, number] = [p!.world[0], 0.6, p!.world[1]];
-    const view = wellInspectView(center);
-    const hits = segmentHitsBoxXZ(view.position[0], view.position[2], view.target[0], view.target[2], CPF_MESH_BOX);
-    expect(hits).toBe(false);
-  });
-
-  it('no AGUP pad overlaps the CPF-1 or AG-25 model', () => {
-    for (const p of AGUP_PADS_WORLD) {
-      for (const [x, z] of p.footprint) {
-        for (const box of facilityOccluders()) expect(pointInsideBoxXZ(x, z, box), p.name).toBe(false);
-      }
+  it("an AGUP well's inspect ray does not pass through the CPF-1 box", () => {
+    for (const p of AGUP_WELLS) {
+      const center: [number, number, number] = [p.world[0], 0.6, p.world[1]];
+      const view = wellInspectView(center);
+      const hits = segmentHitsBoxXZ(view.position[0], view.position[2], view.target[0], view.target[2], CPF_MESH_BOX);
+      expect(hits, p.name).toBe(false);
     }
   });
 
-  it('no surveyed well sits inside the CPF-1 or AG-25 model', () => {
+  it('no drawn well sits inside the CPF-1 or AG-25 model', () => {
     // Real positions: RT-15 and RT-21 are about 1 km from CPF-1, inside the old
     // 2-unit keep-out margin but clear of both facility models.
     for (const well of WELLS) {

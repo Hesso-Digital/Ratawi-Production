@@ -33,7 +33,7 @@ export type ExploreState = {
   exploreSeq: number;
   /** Incremented to ask the rig to yaw the view so north is up, keeping target and distance. */
   northUpSeq: number;
-  /** Well / pad whose name label a click pinned while Object drilldown is off. */
+  /** Well whose name label a click pinned while Object drilldown is off. */
   labelId: string | null;
   /** KPI whose detail drawer is open (explore mode only). */
   kpiId: KpiId | null;
@@ -87,9 +87,9 @@ export const exploreStore = {
   /** Select an asset and fly the camera to frame it. */
   inspect(id: string) {
     // Object drilldown is an admin switch (off by default): no popup and no camera fly while it is hidden.
-    // A click on a well or pad still pins its name label (click again to clear it).
+    // A click on a well still pins its name label (click again to clear it).
     if (!adminFeatures.get().drilldown) {
-      if (/^(well|pad|dd)-/.test(id)) set({ labelId: state.labelId === id ? null : id });
+      if (/^(well|dd)-/.test(id)) set({ labelId: state.labelId === id ? null : id });
       return;
     }
     set({ selectedId: id, fly: { kind: 'asset', id, seq: ++seq } });

@@ -7,7 +7,7 @@
  *   drilldown  click-to-inspect on objects, plants and wells (and the chips that open them)
  *   dayNight   the Day / Night toggle (the look stays fixed Night while off)
  *   flows      the Flows toggle and the animated flows (off: no flow animation)
- *   labels     show every well, pad and disposal well name all the time (off: names only on hover or click)
+ *   labels     show every well and disposal well name all the time (off: names only on hover or click)
  *
  * Persisted in localStorage and mirrored to other tabs (audience screen and
  * /operator) with a BroadcastChannel. No auth or backend: it only reveals UI.
@@ -25,7 +25,7 @@ export const ADMIN_FEATURE_LABELS: Record<AdminFeatureKey, string> = {
   drilldown: 'Object drilldown (click to inspect)',
   dayNight: 'Day/Night toggle',
   flows: 'Flows toggle',
-  labels: 'Labels (well and pad names)',
+  labels: 'Labels (well names)',
 };
 
 export const ADMIN_FEATURE_DEFAULTS: AdminFeatures = { exploded: false, drilldown: false, dayNight: false, flows: false, labels: false };

@@ -5,7 +5,7 @@ export { DEFAULT_PRESETS, clonePresets } from './defaults';
 
 export const SNAPSHOT_FIELDS = [
   { key: 'oil', label: 'Oil production', unit: 'kbopd', min: 0, max: 500, step: 0.1, integer: false },
-  { key: 'wells', label: 'Wells online', unit: '', min: 0, max: 64, step: 1, integer: true },
+  { key: 'wells', label: 'Wells connected', unit: '', min: 0, max: 64, step: 1, integer: true },
   { key: 'exportKbopd', label: 'Oil export', unit: 'kbopd', min: 0, max: 500, step: 0.1, integer: false },
   { key: 'gas', label: 'Gas to AG-25', unit: 'MMscfd', min: 0, max: 500, step: 0.1, integer: false },
   { key: 'bsw', label: 'BS&W', unit: '%', min: 0, max: 100, step: 0.01, integer: false },

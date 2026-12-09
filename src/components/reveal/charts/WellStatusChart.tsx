@@ -1,19 +1,17 @@
 /**
- * The wells layer (producing wells) and the 13 AGUP 2 pads as status chips,
- * coloured by the live scene state. Hover for details; click to highlight it
- * in 3D and fly the camera to it. The producing group is hidden while the
- * wells layer is empty.
+ * Every drawn well as a status chip, grouped Connected / Not connected / AGUP
+ * wells and coloured by the live scene state. Hover for details; click to
+ * highlight it in 3D and fly the camera to it.
  */
 import { useAdminFeatures } from '../../../state/adminFeatures';
 import { useState } from 'react';
-import { AGUP_PADS_WORLD, WORLD_WELLS } from '../../../scene/world';
+import { AGUP_WELLS, WORLD_WELLS } from '../../../scene/world';
 import type { SceneState } from '../../../scene/ceremonyTimeline';
-import { assetById, padAssetId } from '../../../scene/explore/assets';
+import { assetById } from '../../../scene/explore/assets';
 import { exploreStore, useExploreState } from '../../../scene/explore/exploreStore';
 
-const ONLINE = WORLD_WELLS.filter((w) => w.kind === 'online' && w.status === 'online');
-const OFFLINE = WORLD_WELLS.filter((w) => w.status === 'offline');
-
+const ONLINE = WORLD_WELLS.filter((w) => w.kind === 'online' && w.status === 'connected');
+const OFFLINE = WORLD_WELLS.filter((w) => w.kind === 'online' && w.status === 'notConnected');
 
 function Chip({ name, state, id = `well-${name}` }: { name: string; state: SceneState; id?: string }) {
   const { selectedId } = useExploreState();
@@ -50,13 +48,13 @@ function Chip({ name, state, id = `well-${name}` }: { name: string; state: Scene
 }
 
 export function WellStatusChart({ state }: { state: SceneState }) {
-  const agupLabel = state.agupIgnite >= 2 ? 'online' : state.agupIgnite >= 1 ? 'opening' : 'ready';
+  const agupLabel = state.agupIgnite >= 2 ? 'connected' : state.agupIgnite >= 1 ? 'connecting' : 'not connected';
   return (
     <div className="wells-chart">
       {ONLINE.length ? (
         <div className="wells-group">
           <div className="wells-head">
-            Producing <b>{ONLINE.length}</b>
+            Connected <b>{ONLINE.length}</b>
           </div>
           <div className="wells-grid">
             {ONLINE.map((w) => (
@@ -68,7 +66,7 @@ export function WellStatusChart({ state }: { state: SceneState }) {
       {OFFLINE.length ? (
         <div className="wells-group offline">
           <div className="wells-head">
-            Offline <b>{OFFLINE.length}</b>
+            Not connected <b>{OFFLINE.length}</b>
           </div>
           <div className="wells-grid">
             {OFFLINE.map((w) => (
@@ -79,11 +77,11 @@ export function WellStatusChart({ state }: { state: SceneState }) {
       ) : null}
       <div className="wells-group agup">
         <div className="wells-head">
-          AGUP pads <b>{AGUP_PADS_WORLD.length}</b> {agupLabel}
+          AGUP wells <b>{AGUP_WELLS.length}</b> {agupLabel}
         </div>
         <div className="wells-grid">
-          {AGUP_PADS_WORLD.map((p) => (
-            <Chip key={p.name} name={p.name} id={padAssetId(p.name)} state={state} />
+          {AGUP_WELLS.map((w) => (
+            <Chip key={w.name} name={w.name} state={state} />
           ))}
         </div>
       </div>

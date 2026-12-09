@@ -17,7 +17,7 @@ import { useMemo, useRef } from 'react';
 import { BufferAttribute, CatmullRomCurve3, Color, MeshStandardMaterial, TubeGeometry, Vector3, type BufferGeometry, type Mesh } from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { dayBlend, sceneSettings } from '../state/sceneSettings';
-import { AGUP_PADS_WORLD, CPF_WORLD, EXPORT_LINE_WORLD, GAS_LINE_WORLD, WORLD_WELLS, pathPoints, zoneOf, type Vec2 } from './world';
+import { CPF_WORLD, EXPORT_LINE_WORLD, GAS_LINE_WORLD, WORLD_WELLS, pathPoints, zoneOf, type Vec2 } from './world';
 import { createEnergyFlowMaterial, hdrVec, FLOW_GROUP_COUNT } from './shaders/energyFlow';
 import { useSceneClockRef } from './useSceneClock';
 import { focusGain } from './explore/areas';
@@ -35,11 +35,13 @@ const COL_EXPORT_GOLD = new Color('#ffd27a');
 /** Group index per vertex: colour, progress and focus dimming are uniforms per group. */
 const G = { oilN: 0, oilS: 1, oilO: 2, agupN: 3, agupS: 4, agupO: 5, gas: 6, export: 7 } as const;
 
-/** Every gathering source: the wells layer (when present) plus the AGUP 2 pads, which carry the AGUP flow to CPF-1. */
-const FLOW_SOURCES: Array<{ world: Vec2; parentWorld: Vec2; agup: boolean }> = [
-  ...WORLD_WELLS.filter((w) => w.status === 'online').map((w) => ({ world: w.world, parentWorld: w.parentWorld, agup: w.kind === 'agup' })),
-  ...AGUP_PADS_WORLD.map((p) => ({ world: p.world, parentWorld: p.parentWorld, agup: true })),
-];
+/**
+ * Every gathering source: the connected wells, plus the AGUP wells, whose line to CPF-1 only
+ * appears once the AGUP switch is on. Wells that are not connected get no line at all.
+ */
+const FLOW_SOURCES: Array<{ world: Vec2; parentWorld: Vec2; agup: boolean }> = WORLD_WELLS.filter(
+  (w) => w.status === 'connected' || w.kind === 'agup',
+).map((w) => ({ world: w.world, parentWorld: w.parentWorld, agup: w.kind === 'agup' }));
 
 const STEEL = new Color('#8b939b');
 const DAY_GOLD = new Color('#b8913a');
@@ -93,13 +95,13 @@ function coloured(geo: TubeGeometry, color: Color): BufferGeometry {
   return geo;
 }
 
-type Line = { curve: CatmullRomCurve3; len: number; group: number; radius: number; glow: number; braids: number; pipeColor: Color };
+type Line = { curve: CatmullRomCurve3; len: number; group: number; radius: number; glow: number; braids: number; pipeColor: Color; agup?: boolean };
 
 export function FlowLines({ quality }: { quality: QualityProfile }) {
   const sceneClock = useSceneClockRef();
   const rich = quality.id !== 'low';
 
-  const { energyGeometry, pipeGeometry } = useMemo(() => {
+  const { energyGeometry, pipeGeometry, agupPipeGeometry } = useMemo(() => {
     let seed = 7;
     const rnd = () => {
       seed = (seed * 9301 + 49297) % 233280;
@@ -118,6 +120,7 @@ export function FlowLines({ quality }: { quality: QualityProfile }) {
         glow: isAgup ? 0.32 : 0.26,
         braids: 2,
         pipeColor: isAgup ? DAY_GOLD : DAY_GRAPHITE,
+        agup: isAgup,
       });
     }
     const gas = curveFrom(
@@ -129,11 +132,12 @@ export function FlowLines({ quality }: { quality: QualityProfile }) {
 
     const energy: BufferGeometry[] = [];
     const pipes: BufferGeometry[] = [];
+    const agupPipes: BufferGeometry[] = [];
     for (const l of lines) {
       const seg = Math.max(12, Math.ceil(l.len * 3));
       const phase = rnd();
       energy.push(tagged(new TubeGeometry(l.curve, seg, l.radius, 8, false), l.group, l.len, phase, 0));
-      pipes.push(coloured(new TubeGeometry(l.curve, Math.max(8, Math.ceil(l.len * 1.5)), l.radius * 0.8, 8, false), l.pipeColor));
+      (l.agup ? agupPipes : pipes).push(coloured(new TubeGeometry(l.curve, Math.max(8, Math.ceil(l.len * 1.5)), l.radius * 0.8, 8, false), l.pipeColor));
       if (!rich) continue;
       energy.push(tagged(new TubeGeometry(l.curve, Math.max(8, Math.ceil(l.len * 1.5)), l.glow, 10, false), l.group, l.len, phase, 2));
       for (let b = 0; b < l.braids; b++) {
@@ -141,7 +145,7 @@ export function FlowLines({ quality }: { quality: QualityProfile }) {
         energy.push(tagged(new TubeGeometry(strand, seg, Math.max(0.016, l.radius * 0.28), 5, false), l.group, l.len, rnd(), 1));
       }
     }
-    return { energyGeometry: mergeGeometries(energy), pipeGeometry: mergeGeometries(pipes) };
+    return { energyGeometry: mergeGeometries(energy), pipeGeometry: mergeGeometries(pipes), agupPipeGeometry: mergeGeometries(agupPipes) };
   }, [rich]);
 
   const energyMaterial = useMemo(() => createEnergyFlowMaterial({ crackle: rich }), [rich]);
@@ -161,6 +165,7 @@ export function FlowLines({ quality }: { quality: QualityProfile }) {
 
   const energyRef = useRef<Mesh>(null);
   const pipesRef = useRef<Mesh>(null);
+  const agupPipesRef = useRef<Mesh>(null);
 
   useFrame(() => {
     const { t, agupFlow, gasFlow, gold, oilFlow, agupIgnite } = sceneClock.current;
@@ -168,11 +173,17 @@ export function FlowLines({ quality }: { quality: QualityProfile }) {
     const day = dayBlend.value;
     const energy = energyRef.current;
     const pipes = pipesRef.current;
+    const agupPipes = agupPipesRef.current;
     if (energy) energy.visible = flowsOn;
     if (pipes) {
       pipes.material = flowsOn ? lineMaterial : steelMaterial;
       pipes.visible = !flowsOn || day > 0.02;
       lineMaterial.opacity = day;
+    }
+    if (agupPipes) {
+      // The AGUP wells have no pipe until the AGUP switch connects them.
+      agupPipes.material = flowsOn ? lineMaterial : steelMaterial;
+      agupPipes.visible = agupFlow > 0.01 && (!flowsOn || day > 0.02);
     }
     if (!flowsOn) return;
 
@@ -218,6 +229,9 @@ export function FlowLines({ quality }: { quality: QualityProfile }) {
   return (
     <group>
       <mesh ref={pipesRef} name="ratawi-flow-pipes" geometry={pipeGeometry} material={steelMaterial} castShadow={false} receiveShadow />
+      {agupPipeGeometry ? (
+        <mesh ref={agupPipesRef} name="ratawi-agup-flow-pipes" geometry={agupPipeGeometry} material={steelMaterial} castShadow={false} receiveShadow visible={false} />
+      ) : null}
       <mesh ref={energyRef} name="ratawi-energy-flows" geometry={energyGeometry} material={energyMaterial} frustumCulled={false} renderOrder={3} />
     </group>
   );

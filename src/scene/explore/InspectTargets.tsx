@@ -151,7 +151,7 @@ export function InspectTargets() {
 
   const drilldown = useAdminFeatures().features.drilldown;
 
-  // Drilldown off: wells, pads and disposal wells can still be hovered or clicked for their name;
+  // Drilldown off: wells and disposal wells can still be hovered or clicked for their name;
   // no glow, no popup, no camera fly, and the plants are not interactive.
   const hovered = drilldown && hoveredId !== selectedId ? assetById(hoveredId) : undefined;
   const selected = drilldown ? assetById(selectedId) : undefined;

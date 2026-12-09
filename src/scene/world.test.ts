@@ -1,18 +1,20 @@
 import { describe, expect, it } from 'vitest';
 import { WELLS } from '../data/field';
 import { WELLS_LAYER_CONFIG } from '../data/wellsLayerConfig';
-import { AGUP1_PADS_WORLD, DISPOSAL_WELLS_WORLD, zoneOf } from './world';
-import { AG25_MODEL_SIZE, AG25_WORLD, AGUP_PADS_WORLD, AGUP_POINTS, AGUP_WELLS, CONCESSION_WORLD, CPF_MODEL_SIZE, CPF_WORLD, EXPORT_LINE_WORLD, heightAt, inPolygon, METRES_PER_WORLD_UNIT, ONLINE_WELLS, SPP_WORLD, toWorld, WORLD_WELLS } from './world';
+import { DISPOSAL_WELLS_WORLD, OFFLINE_WELLS, zoneOf } from './world';
+import { AG25_MODEL_SIZE, AG25_WORLD, AGUP_POINTS, AGUP_WELLS, CONCESSION_WORLD, CPF_MODEL_SIZE, CPF_WORLD, EXPORT_LINE_WORLD, heightAt, inPolygon, METRES_PER_WORLD_UNIT, ONLINE_WELLS, SPP_WORLD, toWorld, WORLD_WELLS } from './world';
 
 describe('world.ts', () => {
-  it('draws the 45 existing RT wells from the ALL_Wellpads sheet (default wellSet all45); no model AGUP wells', () => {
+  it('draws 55 wells as points: 45 from the client sheet and 10 approximate; no pads', () => {
     expect(WELLS_LAYER_CONFIG.wellSet).toBe('all45');
-    expect(WORLD_WELLS.length).toBe(45);
-    // 22 of the 45 are on the online list; the other 23 are drawn offline (no gathering line).
-    expect(ONLINE_WELLS.length).toBe(22);
-    expect(WORLD_WELLS.filter((w) => w.status === 'offline').length).toBe(23);
-    expect(AGUP_WELLS.length).toBe(0);
-    expect(WORLD_WELLS.some((w) => /^RT-(6\d|7\d)$/.test(w.name))).toBe(false);
+    expect(WORLD_WELLS.length).toBe(55);
+    expect(WORLD_WELLS.filter((w) => w.source === 'file').length).toBe(45);
+    expect(WORLD_WELLS.filter((w) => w.source === 'approximate').length).toBe(10);
+    // 25 connected (gold, gathering line); the other existing wells are not connected (no line).
+    expect(ONLINE_WELLS.length).toBe(25);
+    expect(OFFLINE_WELLS.length).toBe(23);
+    expect(AGUP_WELLS.length).toBe(7);
+    expect(ONLINE_WELLS.length + OFFLINE_WELLS.length + AGUP_WELLS.length).toBe(55);
     for (const w of WORLD_WELLS) expect(inPolygon(w.world[0], w.world[1], CONCESSION_WORLD), w.name).toBe(true);
     // RT-30 sits 1.02 km west and 0.48 km north of the CPF-1 centroid in the sheet.
     const rt30 = WORLD_WELLS.find((w) => w.name === 'RT-30')!;
@@ -20,31 +22,37 @@ describe('world.ts', () => {
     expect((CPF_WORLD[1] - rt30.world[1]) * METRES_PER_WORLD_UNIT).toBeCloseTo(3383597.6872 - 3383119.24, -1);
   });
 
-  it('splits the wells North / South at the CPF-1 northing: 21 north, 24 south', () => {
-    expect(WORLD_WELLS.filter((w) => zoneOf(w.world) === 'north').length).toBe(21);
-    expect(WORLD_WELLS.filter((w) => zoneOf(w.world) === 'south').length).toBe(24);
+  it('has no pad geometry any more', async () => {
+    const world = await import('./world');
+    const field = await import('../data/field');
+    expect(Object.keys(world).filter((k) => /PAD/i.test(k))).toEqual([]);
+    expect(Object.keys(field).filter((k) => /PAD/i.test(k))).toEqual([]);
   });
 
-  it('carries the 13 AGUP 1 pads and the 8 unconfirmed DD disposal wells (flag defaults on)', () => {
-    expect(AGUP1_PADS_WORLD.length).toBe(13);
+  it('the AGUP wells stand for AGUP in camera framing', () => {
+    expect(AGUP_POINTS.length).toBe(AGUP_WELLS.length);
+  });
+
+  it('every gathering line runs through a connected well', () => {
+    const connected = new Set(ONLINE_WELLS.map((w) => w.world.join(',')));
+    connected.add(CPF_WORLD.join(','));
+    for (const w of WORLD_WELLS) {
+      if (w.status === 'connected' || w.kind === 'agup') expect(connected.has(w.parentWorld.join(',')) || w.parentWorld.join(',') === CPF_WORLD.join(','), w.name).toBe(true);
+    }
+  });
+
+  it('splits the wells North / South at the CPF-1 northing', () => {
+    const north = WORLD_WELLS.filter((w) => zoneOf(w.world) === 'north').length;
+    const south = WORLD_WELLS.filter((w) => zoneOf(w.world) === 'south').length;
+    expect(north + south).toBe(55);
+    expect(north).toBeGreaterThan(15);
+    expect(south).toBeGreaterThan(15);
+  });
+
+  it('carries the 8 unconfirmed DD disposal wells (flag defaults on)', () => {
     expect(WELLS_LAYER_CONFIG.showDisposalWells).toBe(true);
     expect(DISPOSAL_WELLS_WORLD.map((d) => d.name)).toEqual(['DD01', 'DD02', 'DD03', 'DD04', 'DD05', 'DD06', 'DD07', 'DD08']);
     for (const d of DISPOSAL_WELLS_WORLD) expect(inPolygon(d.world[0], d.world[1], CONCESSION_WORLD), d.name).toBe(true);
-  });
-
-  it('carries the 13 AGUP 2 pads C to O from the client data, all inside the concession', () => {
-    expect(AGUP_PADS_WORLD.map((p) => p.name).sort()).toEqual(
-      ['C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K', 'L', 'M', 'N', 'O'].map((l) => `Pad ${l}`),
-    );
-    expect(AGUP_POINTS.length).toBe(13);
-    for (const p of AGUP_PADS_WORLD) {
-      expect(inPolygon(p.world[0], p.world[1], CONCESSION_WORLD), p.name).toBe(true);
-      expect(p.footprint.length).toBeGreaterThanOrEqual(4);
-    }
-    // Pad H sits about 0.6 km south and 1 km west of CPF-1 (ALL_Wellpads sheet: 700138.9 E, 3382543.5 N).
-    const h = AGUP_PADS_WORLD.find((p) => p.name === 'Pad H')!;
-    expect(h.world[0] * METRES_PER_WORLD_UNIT).toBeCloseTo(700138.9 - 701141.13, -1);
-    expect(-h.world[1] * METRES_PER_WORLD_UNIT).toBeCloseTo(3382543.5 - 3383119.24, -1);
   });
 
   it('keeps the concession vertex order and count from field.ts', () => {
@@ -63,7 +71,7 @@ describe('world.ts', () => {
   });
 
   it('heightAt is deterministic and finite everywhere near the field', () => {
-    for (const w of [...WELLS, ...AGUP_PADS_WORLD.map((p) => ({ x: p.world[0] / 3.9 + 6.2, y: p.world[1] / 3.9 + 6.5 }))]) {
+    for (const w of WELLS) {
       const [x, z] = toWorld([w.x, w.y]);
       const h1 = heightAt(x, z);
       const h2 = heightAt(x, z);
