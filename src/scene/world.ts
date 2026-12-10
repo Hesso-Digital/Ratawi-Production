@@ -76,24 +76,22 @@ export const GAS_LINE_WORLD: Vec2[] = [
 
 export type WorldWell = Well & { world: Vec2; parentWorld: Vec2 };
 
-const CONNECTED_POOL = WELLS.filter((w) => w.status === 'connected');
+/** Gathering lines run to CPF-1 through the existing (non AGUP) wells. */
+const GATHERING_POOL = WELLS.filter((w) => w.kind === 'online');
 
 function buildWorldWells(): WorldWell[] {
   return WELLS.map((w) => ({
     ...w,
     world: toWorld([w.x, w.y]),
-    // Gathering lines run to CPF-1 through connected wells only.
-    parentWorld: toWorld(parentOf(w, CONNECTED_POOL)),
+    parentWorld: toWorld(parentOf(w, GATHERING_POOL)),
   }));
 }
 
 export const WORLD_WELLS = buildWorldWells();
-/** The AGUP wells: not connected until the AGUP switch is on. The AGUP highlight, camera jump and switch all use these. */
+/** The AGUP wells: the AGUP highlight, camera jump and switch all use these. */
 export const AGUP_WELLS = WORLD_WELLS.filter((w) => w.kind === 'agup');
-/** Existing wells that are connected to CPF-1 (gold marker, gathering line). */
-export const ONLINE_WELLS = WORLD_WELLS.filter((w) => w.kind === 'online' && w.status === 'connected');
-/** Existing wells that are not connected: grey marker, red pin, no line. */
-export const OFFLINE_WELLS = WORLD_WELLS.filter((w) => w.kind === 'online' && w.status === 'notConnected');
+/** Existing RT / F wells (blue). The connected / not connected flag in the data is not shown. */
+export const ONLINE_WELLS = WORLD_WELLS.filter((w) => w.kind === 'online');
 
 /** Ground points that stand for "AGUP" in camera framing and tags: the AGUP wells. */
 export const AGUP_POINTS: Vec2[] = AGUP_WELLS.map((w) => w.world);
