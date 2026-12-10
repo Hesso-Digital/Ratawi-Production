@@ -31,7 +31,6 @@ import {
 import { cameraAt, type CameraState, type SceneState } from '../ceremonyTimeline';
 import { GAS_MIN_TO_OPERATE_MMSCFD, TARGET_KBOPD } from '../../data/defaults';
 import { WELLS as WELL_CONFIG } from '../../data/ceremonyConfig';
-import { AGUP_WELL_COUNT, DRAWN_WELL_COUNT } from '../../data/field';
 import type { KpiId } from '../../data/kpis';
 import { frameFrom, wellInspectView } from './wellCamera';
 
@@ -77,30 +76,26 @@ const perWell = (s: SceneState) => (s.wells > 0 ? s.oil / s.wells : 0);
 function wellAsset(w: (typeof WORLD_WELLS)[number]): InspectAsset {
   const center = ground(w.world);
   const isAgup = w.kind === 'agup';
-  const notConnected = w.status === 'notConnected';
-  const approx = w.source === 'approximate' ? ' · approximate location' : '';
-  // AGUP wells are not connected until the AGUP switch is on; the others never change.
-  const connectedNow = (s: SceneState) => (isAgup ? s.agupIgnite >= 2 && agupOnline(s) : !notConnected);
   return {
     id: `well-${w.name}`,
     name: w.name,
-    role: (isAgup ? 'AGUP well · ESP lift' : notConnected ? 'Well not connected to CPF-1' : 'Connected well · gathering line to CPF-1') + approx,
+    role: isAgup ? 'AGUP Phase 1 well · ESP lift' : 'Producing well · gathering line to CPF-1',
     center,
     radius: 1.2,
     hit: { type: 'cylinder', radius: 1.1, height: 2.4 },
     view: wellInspectView(center),
     status: (s) => {
-      if (connectedNow(s)) return { label: 'Connected', tone: 'gold' };
-      if (isAgup && s.agupIgnite >= 1) return { label: 'Connecting', tone: 'gold' };
-      return { label: 'Not connected', tone: 'standby' };
+      if (!isAgup) return { label: 'Online', tone: 'ok' };
+      if (s.agupIgnite >= 2 && agupOnline(s)) return { label: 'Online', tone: 'gold' };
+      if (s.agupIgnite >= 1) return { label: 'Opening', tone: 'gold' };
+      return { label: 'Ready', tone: 'standby' };
     },
     rows: (s) => {
-      const flowing = connectedNow(s);
+      const flowing = !isAgup || (s.agupIgnite >= 2 && agupOnline(s));
       return [
         { k: 'Average rate per well', v: flowing ? f1(perWell(s)) : '0.0', unit: 'kbopd' },
-        { k: 'Wells connected', v: `${f0(s.wells)}`, unit: `of ${DRAWN_WELL_COUNT}` },
-        flowing ? { k: 'Flows to', v: 'CPF-1' } : { k: 'Flows to', v: 'Not connected' },
-        ...(w.source === 'approximate' ? [{ k: 'Location', v: 'Approximate (centre coordinates requested)' }] : []),
+        { k: 'Field wells online', v: f0(s.wells), unit: `of ${WELL_CONFIG.total}` },
+        { k: 'Flows to', v: 'CPF-1' },
       ];
     },
   };
@@ -165,7 +160,7 @@ export const FACILITY_ASSETS: InspectAsset[] = [
           : { label: 'Receiving', tone: 'ok' },
     rows: (s) => [
       { k: 'Oil in', v: f1(s.oil), unit: 'kbopd' },
-      { k: 'Wells connected', v: `${f0(s.wells)}`, unit: `of ${DRAWN_WELL_COUNT}` },
+      { k: 'Wells online', v: f0(s.wells), unit: `of ${WELL_CONFIG.total}` },
       { k: 'Oil export', v: f1(s.exportKbopd), unit: 'kbopd' },
       { k: 'Gas to AG-25', v: f0(s.gas), unit: 'MMscfd' },
       { k: 'Plant efficiency', v: f1(s.efficiency), unit: '%' },
@@ -238,14 +233,14 @@ export const FACILITY_ASSETS: InspectAsset[] = [
   {
     id: 'gathering',
     name: 'Gathering network',
-    role: 'Oil flowlines from the connected wells to CPF-1',
+    role: 'Oil flowlines from the producing wells to CPF-1',
     center: cpfCenter,
     radius: 30,
     hit: { type: 'tubes', paths: gatheringPaths, radius: 0.45 },
     view: cameraAt(0),
     status: (s) => ({ label: s.oilFlow > 0.5 ? 'Full flow' : 'Flowing', tone: 'ok' }),
     rows: (s) => [
-      { k: 'Connected wells', v: f0(s.wells), unit: `of ${DRAWN_WELL_COUNT}` },
+      { k: 'Producing wells', v: f0(WELL_CONFIG.online) },
       { k: 'Oil to CPF-1', v: f1(s.oil), unit: 'kbopd' },
     ],
   },
@@ -260,7 +255,7 @@ export const FACILITY_ASSETS: InspectAsset[] = [
     status: (s) =>
       s.agupFlow > 0.95 ? { label: 'Flowing', tone: 'gold' } : s.agupFlow > 0 ? { label: 'Filling', tone: 'gold' } : { label: 'Ready', tone: 'standby' },
     rows: (s) => [
-      { k: 'AGUP wells connected', v: f0(Math.max(0, s.wells - WELL_CONFIG.online)), unit: `of ${AGUP_WELL_COUNT}` },
+      { k: 'AGUP wells online', v: f0(Math.max(0, s.wells - WELL_CONFIG.online)), unit: 'of 7' },
       { k: 'Flow progress', v: f0(s.agupFlow * 100), unit: '%' },
     ],
   },
