@@ -12,19 +12,19 @@ import { KPIS } from './kpis';
 import { ONLINE_25_WELL_NAMES, WELLS_LAYER_CONFIG } from './wellsLayerConfig';
 import { BASELINE, STEP_2 } from './defaults';
 
-describe('Wells connected KPI matches the drawn wells layer', () => {
+describe('Wells online KPI matches the drawn wells layer', () => {
   const kpi = KPIS.find((k) => k.id === 'wells')!;
 
-  it('draws the 45 file wells plus the approximate ones, and counts connected ones in the KPI', () => {
+  it('draws the 45 file wells plus the approximate ones, and shows the Wells online KPI as 25 of 32', () => {
     expect(WELLS_LAYER_CONFIG.wellSet).toBe('all45');
     expect(DRAWN_WELL_COUNT).toBe(WELLS.length);
     expect(FILE_WELL_COUNT).toBe(45);
     expect(APPROXIMATE_WELL_COUNT).toBe(10);
     expect(FILE_WELL_COUNT + APPROXIMATE_WELL_COUNT).toBe(DRAWN_WELL_COUNT);
     expect(CONNECTED_WELL_COUNT + NOT_CONNECTED_WELL_COUNT).toBe(DRAWN_WELL_COUNT);
-    expect(kpi.label).toBe('Wells connected');
+    expect(kpi.label).toBe('Wells online');
     expect(kpi.value(BASELINE)).toBe(CONNECTED_WELL_COUNT);
-    expect(kpi.unit).toBe(`of ${DRAWN_WELL_COUNT}`);
+    expect(kpi.unit).toBe('of 32');
   });
 
   it('an existing well is connected only if it is on the connected list; the rest are not connected', () => {

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { WELLS } from '../data/field';
 import { WELLS_LAYER_CONFIG } from '../data/wellsLayerConfig';
-import { DISPOSAL_WELLS_WORLD, OFFLINE_WELLS, zoneOf } from './world';
+import { DISPOSAL_WELLS_WORLD, zoneOf } from './world';
 import { AG25_MODEL_SIZE, AG25_WORLD, AGUP_POINTS, AGUP_WELLS, CONCESSION_WORLD, CPF_MODEL_SIZE, CPF_WORLD, EXPORT_LINE_WORLD, heightAt, inPolygon, METRES_PER_WORLD_UNIT, ONLINE_WELLS, SPP_WORLD, toWorld, WORLD_WELLS } from './world';
 
 describe('world.ts', () => {
@@ -10,11 +10,10 @@ describe('world.ts', () => {
     expect(WORLD_WELLS.length).toBe(55);
     expect(WORLD_WELLS.filter((w) => w.source === 'file').length).toBe(45);
     expect(WORLD_WELLS.filter((w) => w.source === 'approximate').length).toBe(10);
-    // 25 connected (gold, gathering line); the other existing wells are not connected (no line).
-    expect(ONLINE_WELLS.length).toBe(25);
-    expect(OFFLINE_WELLS.length).toBe(23);
+    // Every existing well is a blue marker with a gathering line; the 7 AGUP wells are the others.
+    expect(ONLINE_WELLS.length).toBe(48);
     expect(AGUP_WELLS.length).toBe(7);
-    expect(ONLINE_WELLS.length + OFFLINE_WELLS.length + AGUP_WELLS.length).toBe(55);
+    expect(ONLINE_WELLS.length + AGUP_WELLS.length).toBe(55);
     for (const w of WORLD_WELLS) expect(inPolygon(w.world[0], w.world[1], CONCESSION_WORLD), w.name).toBe(true);
     // RT-30 sits 1.02 km west and 0.48 km north of the CPF-1 centroid in the sheet.
     const rt30 = WORLD_WELLS.find((w) => w.name === 'RT-30')!;
@@ -33,12 +32,10 @@ describe('world.ts', () => {
     expect(AGUP_POINTS.length).toBe(AGUP_WELLS.length);
   });
 
-  it('every gathering line runs through a connected well', () => {
-    const connected = new Set(ONLINE_WELLS.map((w) => w.world.join(',')));
-    connected.add(CPF_WORLD.join(','));
-    for (const w of WORLD_WELLS) {
-      if (w.status === 'connected' || w.kind === 'agup') expect(connected.has(w.parentWorld.join(',')) || w.parentWorld.join(',') === CPF_WORLD.join(','), w.name).toBe(true);
-    }
+  it('every gathering line runs through an existing (blue) well or straight to CPF-1', () => {
+    const existing = new Set(ONLINE_WELLS.map((w) => w.world.join(',')));
+    existing.add(CPF_WORLD.join(','));
+    for (const w of WORLD_WELLS) expect(existing.has(w.parentWorld.join(',')), w.name).toBe(true);
   });
 
   it('splits the wells North / South at the CPF-1 northing', () => {
@@ -49,10 +46,9 @@ describe('world.ts', () => {
     expect(south).toBeGreaterThan(15);
   });
 
-  it('carries the 8 unconfirmed DD disposal wells (flag defaults on)', () => {
-    expect(WELLS_LAYER_CONFIG.showDisposalWells).toBe(true);
-    expect(DISPOSAL_WELLS_WORLD.map((d) => d.name)).toEqual(['DD01', 'DD02', 'DD03', 'DD04', 'DD05', 'DD06', 'DD07', 'DD08']);
-    for (const d of DISPOSAL_WELLS_WORLD) expect(inPolygon(d.world[0], d.world[1], CONCESSION_WORLD), d.name).toBe(true);
+  it('hides the 8 unconfirmed DD disposal wells (flag is off, Gulmira 10 Dec 2026)', () => {
+    expect(WELLS_LAYER_CONFIG.showDisposalWells).toBe(false);
+    expect(DISPOSAL_WELLS_WORLD).toEqual([]);
   });
 
   it('keeps the concession vertex order and count from field.ts', () => {

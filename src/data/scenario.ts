@@ -65,7 +65,7 @@ export const SCENARIO_CHAPTERS = [
     label: 'Step 2 · AGUP + gas',
     cue: 'step2',
     atS: 0,
-    summary: '7 AGUP wells connected · gas 52 MMscfd to AG-25 · oil → 120 kbopd',
+    summary: '7 AGUP wells online · gas 52 MMscfd to AG-25 · oil → 120 kbopd',
   },
   { id: 'milestone', label: '120 milestone', cue: 'step2', atS: BEATS.milestone - BEATS.step2Start, summary: 'Gold moment at 120 kbopd' },
   { id: 'playback', label: 'Replay June to December', cue: 'playback', atS: 0, summary: '0 → 120 kbopd over nine seconds' },

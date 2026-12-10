@@ -1,6 +1,6 @@
 /**
- * Every drawn well as a status chip, grouped Connected / Not connected / AGUP
- * wells and coloured by the live scene state. Hover for details; click to
+ * Every drawn well as a status chip, grouped Producing / AGUP wells and
+ * coloured by the live scene state. Hover for details; click to
  * highlight it in 3D and fly the camera to it.
  */
 import { useAdminFeatures } from '../../../state/adminFeatures';
@@ -10,8 +10,7 @@ import type { SceneState } from '../../../scene/ceremonyTimeline';
 import { assetById } from '../../../scene/explore/assets';
 import { exploreStore, useExploreState } from '../../../scene/explore/exploreStore';
 
-const ONLINE = WORLD_WELLS.filter((w) => w.kind === 'online' && w.status === 'connected');
-const OFFLINE = WORLD_WELLS.filter((w) => w.kind === 'online' && w.status === 'notConnected');
+const ONLINE = WORLD_WELLS.filter((w) => w.kind === 'online');
 
 function Chip({ name, state, id = `well-${name}` }: { name: string; state: SceneState; id?: string }) {
   const { selectedId } = useExploreState();
@@ -48,28 +47,16 @@ function Chip({ name, state, id = `well-${name}` }: { name: string; state: Scene
 }
 
 export function WellStatusChart({ state }: { state: SceneState }) {
-  const agupLabel = state.agupIgnite >= 2 ? 'connected' : state.agupIgnite >= 1 ? 'connecting' : 'not connected';
+  const agupLabel = state.agupIgnite >= 2 ? 'online' : state.agupIgnite >= 1 ? 'opening' : 'ready';
   return (
     <div className="wells-chart">
       {ONLINE.length ? (
         <div className="wells-group">
           <div className="wells-head">
-            Connected <b>{ONLINE.length}</b>
+            Producing <b>{ONLINE.length}</b>
           </div>
           <div className="wells-grid">
             {ONLINE.map((w) => (
-              <Chip key={w.name} name={w.name} state={state} />
-            ))}
-          </div>
-        </div>
-      ) : null}
-      {OFFLINE.length ? (
-        <div className="wells-group offline">
-          <div className="wells-head">
-            Not connected <b>{OFFLINE.length}</b>
-          </div>
-          <div className="wells-grid">
-            {OFFLINE.map((w) => (
               <Chip key={w.name} name={w.name} state={state} />
             ))}
           </div>

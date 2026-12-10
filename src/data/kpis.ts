@@ -10,7 +10,6 @@ import {
   LIMITS,
   TARGET_KBOPD,
 } from './defaults';
-import { DRAWN_WELL_COUNT } from './field';
 import type { Snapshot } from './types';
 
 export type KpiId = 'oil' | 'wells' | 'export' | 'gas' | 'bsw' | 'salt' | 'efficiency';
@@ -57,10 +56,9 @@ export const KPIS: KpiDef[] = [
   },
   {
     id: 'wells',
-    label: 'Wells connected',
-    unit: `of ${DRAWN_WELL_COUNT}`,
+    label: 'Wells online',
+    unit: 'of 32',
     decimals: 0,
-    // Connected wells out of every drawn well: 25 now, 32 once the AGUP wells are switched on. The rest are drawn not connected.
     value: (s) => s.wells,
     // No subtext: it is only kept where a limit applies (Gulmira, 8 Dec 2026).
     sub: () => '',

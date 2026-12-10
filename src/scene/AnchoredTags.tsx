@@ -56,7 +56,7 @@ function SceneTag({ position, primary = false, tone, children }: { position: [nu
 export function AnchoredTags() {
   const state = useSceneSnapshot();
   const agupLabel =
-    state.agupIgnite === 0 ? 'Not connected' : state.agupIgnite === 1 ? 'Connecting' : 'Connected';
+    state.agupIgnite === 0 ? 'Ready' : state.agupIgnite === 1 ? 'Armed' : 'Online';
 
   return (
     <>

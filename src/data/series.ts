@@ -5,7 +5,6 @@
  * GAS in ceremonyConfig.ts. Nothing new is invented here.
  */
 import { GAS, MONTHLY_QUALITY, WELLS as WELL_CONFIG } from './ceremonyConfig';
-import { DRAWN_WELL_COUNT } from './field';
 import {
   BASELINE,
   BUDGET_KBOPD,
@@ -56,8 +55,8 @@ export const KPI_SERIES: Record<KpiId, KpiSeries> = {
   wells: {
     id: 'wells',
     values: monthly('wells'),
-    domain: [0, Math.max(WELL_CONFIG.total, DRAWN_WELL_COUNT)],
-    refs: [{ value: DRAWN_WELL_COUNT, label: `All ${DRAWN_WELL_COUNT} wells`, tone: 'target' }],
+    domain: [0, WELL_CONFIG.total],
+    refs: [{ value: WELL_CONFIG.total, label: `All ${WELL_CONFIG.total} wells`, tone: 'target' }],
     tone: 'oil',
   },
   export: {

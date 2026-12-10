@@ -162,10 +162,8 @@ function WellMark({ well, live }: { well: Well; live: boolean }) {
   const q = project(well.x, well.y);
   const agup = well.kind === 'agup';
   const r = agup ? 5.6 * U : 4.2 * U;
-  // Not connected: grey fill, red outline, no line. Connected: gold with a gathering line to CPF-1.
-  const offline = !live;
-  const fill = offline ? '#4a5058' : !agup ? '#ffc247' : '#f5d07a';
-  const stroke = offline ? '#ff6b6b' : !agup ? '#ffe6a3' : '#ffe0a0';
+  const fill = !agup ? '#2be7ff' : live ? '#f5d07a' : '#0e1820';
+  const stroke = !agup ? '#c0f8ff' : live ? '#ffe0a0' : '#f59e0b';
   return (
     <g>
       {agup ? (
@@ -174,7 +172,7 @@ function WellMark({ well, live }: { well: Well; live: boolean }) {
           cy={q.y}
           r={11 * U}
           fill="none"
-          stroke={live ? '#f5d07a' : '#ff6b6b'}
+          stroke={live ? '#f5d07a' : '#f59e0b'}
           strokeOpacity={live ? 0.55 : 0.35}
           strokeWidth={1.2 * U}
         />
@@ -206,9 +204,9 @@ export function FieldMap({
 }) {
   const agupLive = wellsOnline >= 31.5;
   const gasLive = gas >= 5;
-  const online = WELLS.filter((w) => w.kind === 'online' && w.status === 'connected');
+  const online = WELLS.filter((w) => w.kind === 'online');
   const agup = WELLS.filter((w) => w.kind === 'agup');
-  const flowPool = agupLive ? [...online, ...agup] : online;
+  const flowPool = agupLive ? WELLS : online;
 
   const grid: string[] = [];
   for (let v = -2600; v <= 5200; v += 260) {
@@ -313,26 +311,24 @@ export function FieldMap({
             className="flow-line"
             d={pathFrom([[w.x, w.y], parentOf(w, online)])}
             fill="none"
-            stroke="#ffc247"
+            stroke="#2be7ff"
             strokeWidth={1.8 * U}
             strokeDasharray={`${4 * U} ${14 * U}`}
             opacity={0.85}
           />
         ))}
-        {agupLive
-          ? agup.map((w) => (
-              <path
-                key={`agup-flow-${w.name}`}
-                className="flow-line agup"
-                d={pathFrom([[w.x, w.y], parentOf(w, flowPool)])}
-                fill="none"
-                stroke="#f5d07a"
-                strokeWidth={1.8 * U}
-                strokeDasharray={`${4 * U} ${14 * U}`}
-                opacity={0.95}
-              />
-            ))
-          : null}
+        {agup.map((w) => (
+          <path
+            key={`agup-flow-${w.name}`}
+            className={agupLive ? 'flow-line agup' : undefined}
+            d={pathFrom([[w.x, w.y], parentOf(w, flowPool)])}
+            fill="none"
+            stroke={agupLive ? '#f5d07a' : 'rgba(245,158,11,0.25)'}
+            strokeWidth={1.8 * U}
+            strokeDasharray={`${4 * U} ${14 * U}`}
+            opacity={agupLive ? 0.95 : 0.35}
+          />
+        ))}
 
         <path d={pathFrom(EXPORT_LINE)} fill="none" stroke="rgba(127,227,196,0.2)" strokeWidth={9 * U} />
         <path
@@ -366,7 +362,7 @@ export function FieldMap({
         />
 
         {WELLS.map((w) => (
-          <WellMark key={w.name} well={w} live={w.kind === 'online' ? w.status === 'connected' : agupLive} />
+          <WellMark key={w.name} well={w} live={w.kind === 'online' || agupLive} />
         ))}
 
         <Facility />
@@ -387,15 +383,11 @@ export function FieldMap({
       </svg>
       <div className="map-legend">
         <span className="legend-item">
-          <i style={{ background: '#ffc247', boxShadow: '0 0 8px #ffc247' }} />
-          Connected wells
+          <i style={{ background: '#2be7ff', boxShadow: '0 0 8px #2be7ff' }} />
+          Online wells
         </span>
         <span className="legend-item">
-          <i style={{ background: '#4a5058', border: '1px solid #ff6b6b' }} />
-          Not connected wells
-        </span>
-        <span className="legend-item">
-          <i style={{ background: agupLive ? '#f5d07a' : '#4a5058', border: `1px solid ${agupLive ? '#f59e0b' : '#ff6b6b'}` }} />
+          <i style={{ background: agupLive ? '#f5d07a' : '#0e1820', border: '1px solid #f59e0b' }} />
           AGUP wells
         </span>
         <span className="legend-item">

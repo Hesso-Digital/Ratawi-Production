@@ -155,29 +155,10 @@ function useInstancedParts(root: Object3D, count: number) {
   }, [root, count]);
 }
 
-/** Gold for the connected RT / F wells. */
-const WELL_GOLD = new Color('#ffc247');
-/** Not connected wells: the valve light is a dim grey, not gold. */
-const WELL_OFFLINE = new Color('#6b7178');
-
-function WellSet({ name, wells, shadows, tint = WELL_GOLD }: { name: 'wellhead' | 'wellhead_agup'; wells: typeof WORLD_WELLS; shadows: boolean; tint?: Color }) {
+function WellSet({ name, wells, shadows }: { name: 'wellhead' | 'wellhead_agup'; wells: typeof WORLD_WELLS; shadows: boolean }) {
   const gltf = useFieldGLTF(name);
   useMarkLoaded(name);
-  const root = useMemo(() => {
-    const r = cloneForScene(gltf.scene, { shadows });
-    if (name === 'wellhead') {
-      // Existing RT / F wells are gold (8 Dec 2026): recolour the GLB's cyan beacon and valve light.
-      for (const node of ['Beacon', 'ValveLight']) {
-        for (const m of emissiveUnder(r, node)) {
-          const base = (m.userData.base as Color | undefined) ?? m.color;
-          const strength = Math.max(base.r, base.g, base.b) || 1;
-          m.color.copy(tint).multiplyScalar(strength);
-          m.userData.base = m.color.clone();
-        }
-      }
-    }
-    return r;
-  }, [gltf, shadows, name, tint]);
+  const root = useMemo(() => cloneForScene(gltf.scene, { shadows }), [gltf, shadows]);
   const parts = useInstancedParts(root, wells.length);
   const group = useRef<Object3D>(null);
 
@@ -209,15 +190,13 @@ function WellSet({ name, wells, shadows, tint = WELL_GOLD }: { name: 'wellhead' 
   );
 }
 
-const ONLINE = WORLD_WELLS.filter((w) => w.kind === 'online' && w.status === 'connected');
-const OFFLINE = WORLD_WELLS.filter((w) => w.kind === 'online' && w.status === 'notConnected');
+const ONLINE = WORLD_WELLS.filter((w) => w.kind === 'online');
 const AGUP = WORLD_WELLS.filter((w) => w.kind === 'agup');
 
 function WellsGlb({ quality }: { quality: QualityProfile }) {
   return (
     <>
       <WellSet name="wellhead" wells={ONLINE} shadows={quality.shadows} />
-      {OFFLINE.length ? <WellSet name="wellhead" wells={OFFLINE} shadows={quality.shadows} tint={WELL_OFFLINE} /> : null}
       <WellSet name="wellhead_agup" wells={AGUP} shadows={quality.shadows} />
       <Wells quality={quality} hideStatic mastAligned />
     </>
