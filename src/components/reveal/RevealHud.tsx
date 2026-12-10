@@ -7,7 +7,6 @@ import { AlHarisHomeMark } from '../AlHarisHomeMark';
 import { Compass } from './Compass';
 import { HeroNumber } from './HeroNumber';
 import { KpiRail } from './KpiRail';
-import { WellLegend } from './WellLegend';
 import { OilTimeline } from './OilTimeline';
 import { exploreStore } from '../../scene/explore/exploreStore';
 import { useTimeOfDay } from '../../state/sceneSettings';
@@ -88,7 +87,6 @@ export function RevealHud({ interactive = false }: { interactive?: boolean }) {
       ) : (
         <HeroNumber state={state} />
       )}
-      <WellLegend state={state} />
       <Compass />
       <div
         className={`reveal-bottom-dock${sheetOpen ? ' sheet-open' : ''}${showScrub ? ' scrub-on' : ''}`}
