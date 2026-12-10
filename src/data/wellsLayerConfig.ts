@@ -9,10 +9,10 @@ export const WELLS_LAYER_CONFIG = {
   /**
    * UNCONFIRMED. Show the 8 AGUP 2 water disposal wells DD01 to DD08.
    * Every DD point in the client shapefile (AGUP2_WATER_DISP_WELL_PADS_Point)
-   * is marked "LOCATION UNCONFIRMED", so they are drawn as hollow, dashed
-   * markers tagged "unconfirmed". Set to false to hide them.
+   * is marked "LOCATION UNCONFIRMED". Hidden (markers, labels and hover targets)
+   * since 10 Dec 2026, Gulmira's request. Set to true to draw them again.
    */
-  showDisposalWells: true,
+  showDisposalWells: false,
   /**
    * Which existing RT wells to draw.
    * - 'all45': every RT / F well in the ALL_Wellpads sheet (45).
@@ -25,8 +25,8 @@ export const WELLS_LAYER_CONFIG = {
 /**
  * The 25 wells the dashboard has counted as connected (pre GIS ceremony list).
  * This is the only status information we have: the client shapefiles and the
- * ALL_Wellpads sheet carry no connected / not connected column. A drawn well that
- * is not on this list is shown not connected, before and after the AGUP switch.
+ * ALL_Wellpads sheet carry no connected / not connected column. The flag is kept in
+ * the data, but nothing on screen shows it (10 Dec 2026): every well gets the same blue marker.
  */
 export const ONLINE_25_WELL_NAMES = [
   'RT-13', 'RT-56', 'RT-50', 'RT-45', 'RT-34', 'RT-03', 'RT-10', 'RT-79', 'RT-17', 'RT-29', 'RT-24', 'RT-04', 'RT-44',
