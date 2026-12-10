@@ -2,7 +2,6 @@ import { WORDING } from '../../data/ceremonyConfig';
 import { BUDGET_KBOPD, TARGET_KBOPD } from '../../data/defaults';
 import type { SceneState } from '../../scene/ceremonyTimeline';
 import { CountText } from '../CountText';
-import { OilCompare } from './OilTimeline';
 
 function HeroDrop({ gold }: { gold: boolean }) {
   const stroke = gold ? '#f5d07a' : '#2be7ff';
@@ -60,7 +59,6 @@ export function HeroNumber({ state }: { state: SceneState }) {
         <i />
         <span>{statusText}</span>
       </div>
-      <OilCompare actual={state.oil} commitment={commitment} target={target} />
     </div>
   );
 }

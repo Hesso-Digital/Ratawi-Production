@@ -2,50 +2,6 @@ import { useState } from 'react';
 import { asOfStore, TIMELINE_LAST_INDEX, useAsOfState } from '../../data/asOfStore';
 import { fieldTour } from '../../scene/explore/fieldTour';
 import { TODAY_INDEX, TRAJECTORY } from '../../data/defaults';
-import { CountText } from '../CountText';
-
-function formatDelta(n: number, decimals = 1) {
-  const abs = Math.abs(n).toFixed(decimals);
-  if (n > 0.0005) return `+${abs}`;
-  if (n < -0.0005) return `−${abs}`;
-  return decimals ? (0).toFixed(decimals) : '0';
-}
-
-export function OilCompare({
-  actual,
-  commitment,
-  target,
-}: {
-  actual: number;
-  commitment: number;
-  target: number;
-}) {
-  return (
-    <div className="oil-compare">
-      <div>
-        <span className="k">Actual</span>
-        <b>
-          <CountText value={actual} decimals={1} />
-          <small> kbopd</small>
-        </b>
-      </div>
-      <div>
-        <span className="k">Target</span>
-        <b>
-          {commitment}
-          <small className={actual >= commitment ? 'up' : 'down'}>{formatDelta(actual - commitment)}</small>
-        </b>
-      </div>
-      <div>
-        <span className="k">AGUP target</span>
-        <b>
-          {target}
-          <small className={actual >= target ? 'up' : 'down'}>{formatDelta(actual - target)}</small>
-        </b>
-      </div>
-    </div>
-  );
-}
 
 function scrubAsOf(index: number) {
   if (fieldTour.get().playing) fieldTour.stop({ restoreLive: false });
