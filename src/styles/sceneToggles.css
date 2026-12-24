@@ -91,15 +91,10 @@
    Hover/interaction clears the dim via useHudFocus (pointer-events stay off
    the faded panels so the 3D view remains clickable until the HUD returns). */
 :root[data-hud-dimmed='on'] .reveal-hud > *:not(.reveal-compass),
-:root[data-hud-dimmed='on'] .explore-panel,
 :root[data-hud-dimmed='on'] .kpi-drawer,
-:root[data-hud-dimmed='on'] .admin-menu,
 :root[data-hud-dimmed='on'] .reveal-bottom-dock,
 :root[data-hud-dimmed='on'] .reveal-compact-bar,
-:root[data-hud-dimmed='on'] .reveal-kpi-sheet,
-:root[data-hud-dimmed='on'] .area-marker,
-:root[data-hud-dimmed='on'] .explore-overlay .explore-bar,
-:root[data-hud-dimmed='on'] .explore-overlay .explore-hint {
+:root[data-hud-dimmed='on'] .reveal-kpi-sheet {
   opacity: 0.14;
   pointer-events: none;
   filter: saturate(0.65);
@@ -133,7 +128,8 @@
 /* 24 Dec 2026 (stakeholder feedback): numbers and KPIs stay fully visible at all times.
    The hall screen sits on the IOC big screen, so the idle / camera motion / tour /
    showpiece dim must never fade the hero KPI, the KPI rail or the KPI chart pop-up.
-   Decorative HUD parts (area nav, compass, markers, admin menu) keep the dim. */
+   Decorative HUD parts (area nav, compass, markers, admin menu) keep the dim.
+   (Superseded by the follow-up note at the end of this file.) */
 :root[data-hud-dimmed='on'] .reveal-hud > .reveal-hero,
 :root[data-hud-dimmed='on'] .reveal-hud > .reveal-hero-hit,
 :root[data-hud-dimmed='on'] .reveal-hud .reveal-bottom-dock,
@@ -150,6 +146,16 @@
    whole (a faded parent would fade the numbers inside). Only its navigation and hint dim. */
 :root[data-hud-dimmed='on'] .explore-overlay .explore-panel {
   pointer-events: auto;
+  opacity: 1;
+  filter: none;
+}
+
+/* 24 Dec 2026 (follow-up): the header title and logo, the right-side area navigation,
+   the Current / AGUP online switch, the numbered area labels on the map, the asset
+   panel and the orbit hint all carry text or branding, so the idle / motion dim no
+   longer fades them. They keep whatever opacity they have when the screen is awake.
+   Only the compass keeps its lighter dim. */
+:root[data-hud-dimmed='on'] .reveal-hud > .reveal-brand {
   opacity: 1;
   filter: none;
 }
