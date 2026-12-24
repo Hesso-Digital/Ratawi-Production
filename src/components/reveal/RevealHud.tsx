@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
 import { WORDING } from '../../data/ceremonyConfig';
-import { useCeremonyStore } from '../../data/store';
 import { useDisplayedKpis } from '../../hooks/useDisplayedKpis';
 import { useSceneSnapshot } from '../../scene/useSceneClock';
 import { AlHarisHomeMark } from '../AlHarisHomeMark';
@@ -14,23 +13,9 @@ import { useHudAutoDim } from '../../hooks/useHudAutoDim';
 import { useAsOfState } from '../../data/asOfStore';
 import { useFieldTour } from '../../scene/explore/fieldTour';
 
-function formatNow(d: Date) {
-  const time = d.toLocaleTimeString('en-GB', {
-    hour: '2-digit',
-    minute: '2-digit',
-    second: '2-digit',
-    hour12: false,
-  });
-  const date = d
-    .toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })
-    .toUpperCase();
-  return `${time}  ·  ${date}`;
-}
-
 export function RevealHud({ interactive = false }: { interactive?: boolean }) {
   const live = useSceneSnapshot();
   const state = useDisplayedKpis(live);
-  const showDateTime = useCeremonyStore().settings.showDateTime;
   const { mode } = useTimeOfDay();
   useHudAutoDim();
   const asOf = useAsOfState();
@@ -38,15 +23,9 @@ export function RevealHud({ interactive = false }: { interactive?: boolean }) {
   const [bottomHover, setBottomHover] = useState(false);
   const showScrub = bottomHover || asOf.playing || asOf.index != null || tour.playing;
   const gold = state.gold > 0.5;
-  const [clock, setClock] = useState(() => formatNow(new Date()));
   const [sheetOpen, setSheetOpen] = useState(false);
 
   const dockRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    const id = window.setInterval(() => setClock(formatNow(new Date())), 1000);
-    return () => window.clearInterval(id);
-  }, []);
 
   useEffect(() => {
     const el = dockRef.current;
@@ -69,19 +48,13 @@ export function RevealHud({ interactive = false }: { interactive?: boolean }) {
   return (
     <div className={`reveal-hud ${gold ? 'gold' : ''} ${interactive ? 'interactive' : ''} ${mode === 'day' ? 'day' : ''}`}>
       <div className="reveal-brand">
-        <div className="eyebrow">{WORDING.eyebrow}</div>
         <div className="brand-title-row">
           <AlHarisHomeMark size={38} />
           <h1>{WORDING.title}</h1>
         </div>
-        <div className="live">
-          <i />
-          <span>Live</span>
-        </div>
-        {showDateTime ? <div className="reveal-clock">{clock}</div> : null}
       </div>
       {interactive ? (
-        <div onClick={() => exploreStore.openKpi('oil')}>
+        <div className="reveal-hero-hit" onClick={() => exploreStore.openKpi('oil')}>
           <HeroNumber state={state} />
         </div>
       ) : (

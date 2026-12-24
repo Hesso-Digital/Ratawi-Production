@@ -339,7 +339,7 @@ export function ExploreCameraRig({
     }
     exploreStore.select(null);
     exploreStore.hover(null);
-    exploreStore.openKpi(null);
+    exploreStore.autoCloseKpi();
     startReturn();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cueKey]);
@@ -417,7 +417,7 @@ export function ExploreCameraRig({
     if (!flying.current && idleFor > limit && sceneSettings.get().viewMode === 'field') {
       exploreStore.select(null);
       exploreStore.hover(null);
-      exploreStore.openKpi(null);
+      exploreStore.autoCloseKpi();
       startReturn();
     }
     writeHeading();

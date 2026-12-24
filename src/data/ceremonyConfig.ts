@@ -80,7 +80,7 @@ export const MONTHLY_QUALITY: ReadonlyArray<{ bsw: number; salt: number; efficie
 
 /** 7. Wording. Pending client confirmation of the header text. */
 export const WORDING = {
-  title: 'Ratawi Production',
+  title: 'GGIP CFP-1 Production',
   eyebrow: 'AGUP Phase 1 · RFSU Opening',
   commitmentLabel: 'Target',
   targetLabel: 'AGUP target',

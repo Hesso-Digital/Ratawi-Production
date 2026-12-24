@@ -37,6 +37,12 @@ export type ExploreState = {
   labelId: string | null;
   /** KPI whose detail drawer is open (explore mode only). */
   kpiId: KpiId | null;
+  /**
+   * Pinned KPI drawer (24 Dec 2026): stays open while the viewer moves around the map,
+   * picks viewpoints, returns to the show or leaves the screen idle. Only an explicit
+   * close (x, the same KPI tile again, unpin is separate) closes it.
+   */
+  kpiPinned: boolean;
   /** Focused area (keys 1–8). Null in show mode and before a viewpoint is chosen. */
   areaId: string | null;
 };
@@ -53,6 +59,7 @@ let state: ExploreState = {
   northUpSeq: 0,
   labelId: null,
   kpiId: null,
+  kpiPinned: false,
   areaId: null,
 };
 const listeners = new Set<Listener>();
@@ -95,11 +102,11 @@ export const exploreStore = {
     set({ selectedId: id, fly: { kind: 'asset', id, seq: ++seq } });
   },
   flyToPreset(id: string) {
-    set({ fly: { kind: 'preset', id, seq: ++seq }, areaId: id, selectedId: null, kpiId: null });
+    set({ fly: { kind: 'preset', id, seq: ++seq }, areaId: id, selectedId: null, ...(state.kpiPinned ? {} : { kpiId: null }) });
   },
   /** Fly to a camera framing that is not a named viewpoint. */
   flyToCamera(camera: CameraState) {
-    set({ fly: { kind: 'camera', camera, seq: ++seq }, areaId: null, selectedId: null, kpiId: null });
+    set({ fly: { kind: 'camera', camera, seq: ++seq }, areaId: null, selectedId: null, ...(state.kpiPinned ? {} : { kpiId: null }) });
   },
   /** Highlight an area without issuing a camera fly (used by the field tour). */
   focusArea(id: string | null) {
@@ -113,12 +120,25 @@ export const exploreStore = {
     set({ northUpSeq: state.northUpSeq + 1 });
   },
   backToShow() {
-    set({ selectedId: null, labelId: null, hoveredId: null, kpiId: null, areaId: null, returnSeq: state.returnSeq + 1 });
+    set({ selectedId: null, labelId: null, hoveredId: null, ...(state.kpiPinned ? {} : { kpiId: null }), areaId: null, returnSeq: state.returnSeq + 1 });
   },
   /** Open a KPI's detail drawer; this also starts free roam (panels only expand in explore). */
   openKpi(id: KpiId | null) {
-    if (id === null) set({ kpiId: null });
+    if (id === null) set({ kpiId: null, kpiPinned: false });
     else set({ kpiId: id, exploreSeq: state.exploreSeq + 1 });
+  },
+  /**
+   * Automatic close (idle timeout, new operator cue). A pinned drawer stays open
+   * and keeps its pin.
+   */
+  autoCloseKpi() {
+    if (state.kpiPinned || state.kpiId === null) return;
+    set({ kpiId: null });
+  },
+  /** Pin or unpin the open KPI drawer. Unpinning keeps it open; it then follows the usual close rules again. */
+  setKpiPinned(pinned: boolean) {
+    if (state.kpiId === null || state.kpiPinned === pinned) return;
+    set({ kpiPinned: pinned });
   },
   /** Any interaction with the panels counts as activity for the idle timer. */
   touch() {
@@ -126,7 +146,7 @@ export const exploreStore = {
   },
   /** Test/reset hook: back to a clean show state. */
   reset() {
-    set({ mode: 'show', hoveredId: null, selectedId: null, labelId: null, fly: null, kpiId: null, areaId: null, northUpSeq: 0 });
+    set({ mode: 'show', hoveredId: null, selectedId: null, labelId: null, fly: null, kpiId: null, kpiPinned: false, areaId: null, northUpSeq: 0 });
   },
 };
 

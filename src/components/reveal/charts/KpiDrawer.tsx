@@ -12,7 +12,7 @@ import { asOfStore, useAsOfState } from '../../../data/asOfStore';
 import { BUDGET_KBOPD, GAS_MIN_TO_OPERATE_MMSCFD, LIMITS, TARGET_KBOPD } from '../../../data/defaults';
 import { useCeremonyStore } from '../../../data/store';
 import type { SceneState } from '../../../scene/ceremonyTimeline';
-import { exploreStore } from '../../../scene/explore/exploreStore';
+import { exploreStore, useExploreState } from '../../../scene/explore/exploreStore';
 import { CountText } from '../../CountText';
 import { OilTimeline } from '../OilTimeline';
 import { Gauge } from './Gauge';
@@ -141,6 +141,7 @@ export function KpiDrawer({ id, state, relatedIds }: { id: KpiId; state: SceneSt
   const series = KPI_SERIES[id];
   const store = useCeremonyStore();
   const drilldown = useAdminFeatures().features.drilldown;
+  const pinned = useExploreState().kpiPinned;
   const presets = store.presets;
   const gold = state.gold > 0.5 && (id === 'oil' || id === 'wells');
   const color = toneColor(series.tone, gold);
@@ -167,7 +168,13 @@ export function KpiDrawer({ id, state, relatedIds }: { id: KpiId; state: SceneSt
   const points = months.map((m, i) => ({ label: m.label, year: m.year, value: values[i] ?? 0, forecast: i > TODAY_INDEX }));
 
   return (
-    <section className={`kpi-drawer ${relatedIds.includes(id) ? 'related' : ''}${overLimit ? ' alert' : ''}`} role="dialog" aria-label={`${kpi.label} details`} data-kpi={id}>
+    <section
+      className={`kpi-drawer ${relatedIds.includes(id) ? 'related' : ''}${overLimit ? ' alert' : ''}${pinned ? ' pinned' : ''}`}
+      role="dialog"
+      aria-label={`${kpi.label} details`}
+      data-kpi={id}
+      data-pinned={pinned ? 'true' : 'false'}
+    >
       <header>
         <div>
           <div className="eyebrow">{kpi.label}</div>
@@ -187,6 +194,34 @@ export function KpiDrawer({ id, state, relatedIds }: { id: KpiId; state: SceneSt
               {focus.label}
             </button>
           )}
+          <button
+            type="button"
+            className={`drawer-pin${pinned ? ' on' : ''}`}
+            aria-pressed={pinned}
+            aria-label={pinned ? 'Unpin chart' : 'Pin chart'}
+            title={pinned ? 'Unpin: the chart closes again when idle or when moving to another view' : 'Pin: keep this chart open while moving around the map'}
+            onClick={() => {
+              exploreStore.setKpiPinned(!pinned);
+              exploreStore.touch();
+            }}
+          >
+            <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" focusable="false">
+              {pinned ? (
+                <path
+                  d="M14.5 3.5 20.5 9.5 17.8 10.3 14.6 13.5 14.2 17.2 12.7 18.7 9.2 15.2 4.5 19.9 4.1 19.5 8.8 14.8 5.3 11.3 6.8 9.8 10.5 9.4 13.7 6.2Z"
+                  fill="currentColor"
+                />
+              ) : (
+                <path
+                  d="M14.5 3.5 20.5 9.5 17.8 10.3 14.6 13.5 14.2 17.2 12.7 18.7 9.2 15.2 4.5 19.9 4.1 19.5 8.8 14.8 5.3 11.3 6.8 9.8 10.5 9.4 13.7 6.2Z"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.7"
+                  strokeLinejoin="round"
+                />
+              )}
+            </svg>
+          </button>
           <button type="button" className="explore-close" aria-label="Close" onClick={() => exploreStore.openKpi(null)}>
             ×
           </button>

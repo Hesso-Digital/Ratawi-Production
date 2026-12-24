@@ -2117,3 +2117,129 @@ button.reveal-compass:focus-visible {
 .reveal-bottom-dock .reveal-kpi.alert .s {
   color: var(--ratawi-critical);
 }
+
+/* ---------------------------------------------------------------------------
+ * 24 Dec 2026 stakeholder feedback
+ * ------------------------------------------------------------------------- */
+/* Header: only the logo and the dashboard title remain. */
+.reveal-brand .brand-title-row {
+  margin-top: 0;
+}
+
+/* Smaller hero KPI so it no longer runs over the field map. */
+.reveal-hero {
+  top: clamp(96px, 13.5cqb, 150px);
+  width: 400px;
+}
+.reveal-hero .label {
+  gap: 9px;
+  font-size: 11px;
+}
+.reveal-hero .label svg {
+  width: 14px;
+  height: 19px;
+}
+.reveal-hero .big {
+  gap: 10px;
+  margin-top: 4px;
+}
+.reveal-hero .big .n {
+  font-size: clamp(3rem, 5.4cqi, 6.5rem);
+}
+.reveal-hero .big .u {
+  font-size: 18px;
+}
+.reveal-hero .scale {
+  margin-top: 22px;
+  width: 330px;
+  height: 34px;
+}
+.reveal-hero .scale .tick span {
+  font-size: 9.5px;
+  top: 24px;
+}
+.reveal-hero .scale .tick.target span {
+  top: -16px;
+}
+.reveal-hero .status {
+  margin-top: 18px;
+  padding: 6px 12px 6px 9px;
+  font-size: 11px;
+}
+@media (min-width: 1100px) {
+  .reveal-hero {
+    width: 400px;
+  }
+}
+
+/* KPI chart pop-up: pin button and a tighter layout with no spare empty area. */
+.drawer-pin {
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 1px solid var(--ratawi-glass-border);
+  background: transparent;
+  color: var(--ratawi-muted);
+  cursor: pointer;
+  padding: 0;
+  transition: color 0.2s ease, border-color 0.2s ease, background 0.2s ease;
+}
+.drawer-pin svg {
+  transform: rotate(0deg);
+}
+.drawer-pin:hover,
+.drawer-pin:focus-visible {
+  color: #fff;
+  border-color: #4dd0e1;
+  outline: none;
+}
+.drawer-pin.on {
+  color: #04121a;
+  background: #4dd0e1;
+  border-color: #4dd0e1;
+  box-shadow: 0 0 12px rgba(77, 208, 225, 0.45);
+}
+.kpi-drawer.pinned {
+  border-color: rgba(77, 208, 225, 0.6);
+}
+
+/* Chart pop-up hugs its content: width follows the chart plus its side panel. */
+.kpi-drawer {
+  width: max-content;
+  max-width: calc(100cqi - 2 * var(--hud-gutter, 56px));
+  padding: 14px 20px 14px;
+}
+.kpi-drawer .drawer-body {
+  grid-template-columns: 520px auto;
+  gap: 24px;
+  align-items: stretch;
+}
+.kpi-drawer .drawer-chart {
+  display: flex;
+  flex-direction: column;
+}
+.kpi-drawer .drawer-side {
+  justify-content: flex-start;
+  align-items: center;
+}
+.kpi-drawer .drawer-side .breakdown {
+  flex: 0 0 auto;
+}
+.kpi-drawer .drawer-side .breakdown.wide {
+  width: 250px;
+  min-width: 0;
+}
+.kpi-drawer .drawer-side .breakdown:not(.wide) {
+  width: 150px;
+  min-width: 0;
+}
+/* Wells: seven chips per row keeps the status grid level with the trend chart. */
+.kpi-drawer .wells-grid {
+  display: grid;
+  grid-template-columns: repeat(7, max-content);
+}
+.kpi-drawer .wells-chart {
+  align-self: center;
+}

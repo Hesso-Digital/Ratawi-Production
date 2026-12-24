@@ -105,7 +105,7 @@ function Drawer({ id, selectedId }: { id: KpiId; selectedId: string | null }) {
 }
 
 export function ExploreOverlay() {
-  const { mode, selectedId, kpiId, areaId } = useExploreState();
+  const { mode, selectedId, kpiId, kpiPinned, areaId } = useExploreState();
   useExploreKeys(true);
   const exploring = mode !== 'show';
   const drilldown = useAdminFeatures().features.drilldown;
@@ -164,7 +164,8 @@ export function ExploreOverlay() {
       ) : null}
       {selectedId ? <InspectPanel id={selectedId} /> : null}
       {/* Data panels stay collapsed in show mode and expand in explore. */}
-      {exploring && kpiId ? <Drawer id={kpiId} selectedId={selectedId} /> : null}
+      {/* A pinned chart pop-up stays on screen even after the view returns to the show. */}
+      {kpiId && (exploring || kpiPinned) ? <Drawer id={kpiId} selectedId={selectedId} /> : null}
     </div>
   );
 }
