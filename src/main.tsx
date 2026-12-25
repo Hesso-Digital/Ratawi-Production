@@ -8,6 +8,7 @@ import './styles/reveal.css';
 import './styles/responsive.css';
 import './styles/forecast.css';
 import './styles/day.css';
+import './styles/rightLayout.css';
 
 const app = (
   <BrowserRouter>

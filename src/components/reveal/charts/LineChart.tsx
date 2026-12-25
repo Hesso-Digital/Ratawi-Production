@@ -11,9 +11,9 @@ import { CHART } from './palette';
 
 export type LinePoint = { label: string; value: number; forecast?: boolean; year?: number };
 
-const W = 520;
-const H = 210;
-const PAD = { l: 40, r: 16, t: 14, b: 26 };
+const DEFAULT_W = 520;
+const DEFAULT_H = 210;
+const PAD = { l: 40, r: 16, t: 14, b: 24 };
 
 export function LineChart({
   points,
@@ -26,6 +26,9 @@ export function LineChart({
   onHover,
   forecastFrom,
   limit,
+  width = DEFAULT_W,
+  height = DEFAULT_H,
+  hideLegend = false,
 }: {
   points: LinePoint[];
   domain: [number, number];
@@ -40,7 +43,15 @@ export function LineChart({
   forecastFrom?: number;
   /** Readings above this value are marked red (BSW, salt). */
   limit?: number;
+  /** Optional SVG viewBox width (defaults to 520). */
+  width?: number;
+  /** Optional SVG viewBox height (defaults to 210). */
+  height?: number;
+  /** Hide inline Actual/Forecast legend when shown in an external header. */
+  hideLegend?: boolean;
 }) {
+  const W = width;
+  const H = height;
   const [hover, setHover] = useState<number | null>(null);
   const n = points.length;
   const x = (i: number) => PAD.l + (i / Math.max(1, n - 1)) * (W - PAD.l - PAD.r);
@@ -120,7 +131,7 @@ export function LineChart({
         {refs.map((r) => (
           <g key={r.label}>
             <line x1={PAD.l} x2={W - PAD.r} y1={y(r.value)} y2={y(r.value)} stroke={refColor(r.tone)} strokeDasharray="5 5" strokeWidth={1.2} />
-            <text x={W - PAD.r} y={y(r.value) - 5} textAnchor="end" className="lc-ref" fill={refColor(r.tone)}>
+            <text x={W - PAD.r} y={r.tone === 'commit' ? y(r.value) + 12 : y(r.value) - 5} textAnchor="end" className="lc-ref" fill={refColor(r.tone)}>
               {r.label}
             </text>
           </g>
@@ -147,7 +158,7 @@ export function LineChart({
             <circle cx={x(cursor)} cy={PAD.t} r={4} fill={CHART.gold} />
           </g>
         ) : null}
-        {hasForecast ? (
+        {hasForecast && !hideLegend ? (
           <g className="lc-legend" transform={`translate(${PAD.l + 8}, ${PAD.t + 10})`}>
             <line x1={0} x2={16} y1={0} y2={0} stroke={color} strokeWidth={2.4} />
             <text x={22} y={3.5} className="lc-ref" fill={CHART.text}>

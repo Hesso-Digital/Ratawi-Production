@@ -8,7 +8,6 @@ import { useSceneSnapshot } from '../../scene/useSceneClock';
 import { VIEW_PRESETS, assetById } from '../../scene/explore/assets';
 import { exploreStore, useExploreState } from '../../scene/explore/exploreStore';
 import { relatedKpis } from '../../scene/explore/assets';
-import { KpiDrawer } from './charts/KpiDrawer';
 import { useAdminFeatures } from '../../state/adminFeatures';
 import type { KpiId } from '../../data/kpis';
 
@@ -99,13 +98,8 @@ function InspectPanel({ id }: { id: string }) {
   );
 }
 
-function Drawer({ id, selectedId }: { id: KpiId; selectedId: string | null }) {
-  const state = useSceneSnapshot();
-  return <KpiDrawer key={id} id={id} state={state} relatedIds={relatedKpis(selectedId)} />;
-}
-
 export function ExploreOverlay() {
-  const { mode, selectedId, kpiId, kpiPinned, areaId } = useExploreState();
+  const { mode, selectedId, kpiId, areaId } = useExploreState();
   useExploreKeys(true);
   const exploring = mode !== 'show';
   const drilldown = useAdminFeatures().features.drilldown;
@@ -163,9 +157,7 @@ export function ExploreOverlay() {
         </div>
       ) : null}
       {selectedId ? <InspectPanel id={selectedId} /> : null}
-      {/* Data panels stay collapsed in show mode and expand in explore. */}
-      {/* A pinned chart pop-up stays on screen even after the view returns to the show. */}
-      {kpiId && (exploring || kpiPinned) ? <Drawer id={kpiId} selectedId={selectedId} /> : null}
+      {/* Chart is always visible in the bottom panel (BottomChartPanel in RevealHud). */}
     </div>
   );
 }

@@ -1,0 +1,503 @@
+/* ============================================================================
+   25 Dec 2026: Right-rail KPIs + always-visible bottom chart layout.
+   Placement only from prototype; keeps our dashboard's own theme, typography,
+   colours and 10 Dec blue look.
+   ============================================================================ */
+:root {
+  --layout-pad: clamp(12px, 1.15vw, 20px);
+  --layout-gap: clamp(10px, 0.9vw, 14px);
+  --layout-header-h: clamp(56px, 5.8vh, 68px);
+  --layout-right-w: clamp(390px, 26.5vw, 476px);
+  --layout-chart-h: clamp(176px, 20.5vh, 214px);
+  --map-right-inset: calc(var(--layout-right-w) + var(--layout-pad) + var(--layout-gap));
+  --map-bottom-inset: calc(var(--layout-chart-h) + var(--layout-pad) + var(--layout-gap));
+}
+
+/* Header: clean title on left, Current / AGUP online switch on right */
+.reveal-root .reveal-brand {
+  left: var(--layout-pad);
+  top: 0;
+  height: var(--layout-header-h);
+  display: flex;
+  align-items: center;
+}
+
+.reveal-root .reveal-brand h1 {
+  font-size: clamp(22px, 1.65vw, 30px);
+  line-height: 1.1;
+}
+
+.admin-menu {
+  position: fixed;
+  top: 0;
+  right: var(--layout-pad);
+  left: auto;
+  height: var(--layout-header-h);
+  display: flex;
+  align-items: center;
+  z-index: 12;
+}
+
+/* Map stage: dedicated left column above the bottom chart (strictly bounded, zero overlap) */
+.reveal-root .reveal-canvas-wrap {
+  position: absolute;
+  top: var(--layout-header-h);
+  left: var(--layout-pad);
+  right: var(--map-right-inset);
+  bottom: var(--map-bottom-inset);
+  width: auto;
+  height: auto;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1px solid rgba(77, 208, 225, 0.14);
+  background: radial-gradient(circle at 50% 45%, rgba(12, 22, 36, 0.35), rgba(5, 9, 15, 0.85));
+}
+
+.reveal-root .reveal-vignette {
+  position: absolute;
+  top: var(--layout-header-h);
+  left: var(--layout-pad);
+  right: var(--map-right-inset);
+  bottom: var(--map-bottom-inset);
+  width: auto;
+  height: auto;
+  border-radius: 12px;
+}
+
+/* Right-side area navigation docked cleanly inside the right edge of the map pane */
+.reveal-root .explore-bar {
+  position: absolute;
+  left: auto;
+  right: calc(var(--map-right-inset) + 16px);
+  top: calc(var(--layout-header-h) + 14px);
+  bottom: auto;
+  width: auto;
+  max-width: 170px;
+  max-height: calc(100vh - var(--layout-header-h) - var(--map-bottom-inset) - 90px);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  opacity: 0.88;
+}
+
+.reveal-root .explore-nav-item {
+  grid-template-columns: minmax(0, 1fr) 10px 1.85rem;
+  column-gap: 5px;
+}
+
+.reveal-root .explore-nav-item.mode {
+  grid-template-columns: minmax(0, 1fr) 10px 1.85rem;
+  margin-bottom: 4px;
+}
+
+.reveal-root .explore-nav-num {
+  font-size: clamp(0.92rem, 1.1cqi, 1.2rem);
+  line-height: 1.55rem;
+}
+
+.reveal-root .explore-nav-label {
+  font-size: clamp(10.5px, 0.72cqi, 12px);
+}
+
+/* Compass, scene toggles and orbit hint positioned cleanly inside the map pane */
+.reveal-root .reveal-compass {
+  right: calc(var(--map-right-inset) + 14px);
+  bottom: calc(var(--map-bottom-inset) + 12px);
+}
+
+.reveal-root .reveal-canvas-wrap .scene-toggles {
+  right: 78px;
+  bottom: 22px;
+}
+
+.reveal-root .explore-hint {
+  left: var(--layout-pad);
+  right: var(--map-right-inset);
+  bottom: calc(var(--map-bottom-inset) + 14px);
+  transform: none;
+  margin: 0 auto;
+  width: fit-content;
+}
+
+.reveal-root .explore-panel {
+  left: calc(var(--layout-pad) + 14px);
+  bottom: calc(var(--map-bottom-inset) + 14px);
+}
+
+/* Right rail: Hero card on top, 2x3 KPI tile grid below */
+.reveal-right-rail {
+  position: absolute;
+  top: var(--layout-header-h);
+  right: var(--layout-pad);
+  width: var(--layout-right-w);
+  bottom: var(--map-bottom-inset);
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  gap: var(--layout-gap);
+  pointer-events: auto;
+}
+
+.reveal-hero-card {
+  flex: 0 0 auto;
+  padding: clamp(14px, 1.5vh, 20px) clamp(16px, 1.3vw, 22px);
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  background: rgba(8, 14, 22, 0.52);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  transition: border-color 0.22s ease, background 0.22s ease;
+}
+
+.reveal-hero-card.reveal-hero-hit {
+  cursor: pointer;
+}
+
+.reveal-hero-card.reveal-hero-hit:hover,
+.reveal-hero-card.reveal-hero-hit:focus-visible {
+  border-color: rgba(43, 231, 255, 0.35);
+  outline: none;
+}
+
+.reveal-hero-card .reveal-hero {
+  position: relative;
+  left: auto;
+  top: auto;
+  width: 100%;
+}
+
+.reveal-hero-card .reveal-hero .label {
+  gap: 9px;
+  font-size: 11px;
+}
+
+.reveal-hero-card .reveal-hero .big {
+  gap: 10px;
+  margin-top: 4px;
+}
+
+.reveal-hero-card .reveal-hero .big .n {
+  font-size: clamp(2.85rem, 3.8vw, 4.5rem);
+  line-height: 0.96;
+}
+
+.reveal-hero-card .reveal-hero .big .u {
+  font-size: clamp(15px, 1.05vw, 19px);
+}
+
+.reveal-hero-card .reveal-hero .scale {
+  width: 100%;
+  margin-top: clamp(16px, 1.8vh, 22px);
+  height: 32px;
+}
+
+.reveal-hero-card .reveal-hero .status {
+  margin-top: clamp(10px, 1.2vh, 16px);
+  padding: 5px 12px 5px 9px;
+  font-size: 10.5px;
+}
+
+.reveal-kpi-grid {
+  flex: 1 1 0;
+  min-height: 0;
+  display: flex;
+}
+
+.reveal-kpi-grid .reveal-rail {
+  position: relative;
+  left: auto;
+  right: auto;
+  bottom: auto;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  backdrop-filter: none;
+  box-shadow: none;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: repeat(3, minmax(0, 1fr));
+  gap: var(--layout-gap);
+}
+
+.reveal-kpi-grid .reveal-kpi {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: clamp(10px, 1.2vh, 16px) clamp(12px, 1.05vw, 18px);
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(8, 14, 22, 0.48);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07);
+  min-width: 0;
+  overflow: hidden;
+  transition: border-color 0.22s ease, background 0.22s ease;
+}
+
+.reveal-kpi-grid .reveal-kpi:first-child {
+  border-left: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.reveal-kpi-grid .reveal-kpi .bar {
+  display: none;
+}
+
+.reveal-kpi-grid .reveal-kpi.clickable:hover,
+.reveal-kpi-grid .reveal-kpi.clickable:focus-visible {
+  border-color: rgba(43, 231, 255, 0.42);
+  background: rgba(12, 22, 34, 0.62);
+  outline: none;
+}
+
+.reveal-kpi-grid .reveal-kpi.open {
+  border-color: rgba(43, 231, 255, 0.65);
+  background: rgba(12, 24, 38, 0.72);
+  box-shadow: inset 0 1px 0 rgba(43, 231, 255, 0.22);
+}
+
+.reveal-kpi-grid .reveal-kpi .k {
+  font-size: clamp(10px, 0.68vw, 11.5px);
+  letter-spacing: 0.09em;
+  color: rgba(244, 250, 255, 0.72);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.reveal-kpi-grid .reveal-kpi .v {
+  margin-top: 4px;
+  font-size: clamp(1.35rem, 1.55vw, 1.95rem);
+  line-height: 1.1;
+  color: #f7fbff;
+  white-space: nowrap;
+}
+
+.reveal-kpi-grid .reveal-kpi .v small {
+  font-size: clamp(10.5px, 0.68vw, 12px);
+  margin-left: 5px;
+  color: rgba(244, 250, 255, 0.68);
+}
+
+.reveal-kpi-grid .reveal-kpi .s {
+  margin-top: 4px;
+  font-size: 11px;
+  color: rgba(244, 250, 255, 0.8);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.reveal-kpi-grid .reveal-kpi .kpi-tip {
+  display: none;
+}
+
+/* Always-visible full-width bottom chart panel */
+.reveal-bottom-chart {
+  position: absolute;
+  left: var(--layout-pad);
+  right: var(--layout-pad);
+  bottom: var(--layout-pad);
+  height: var(--layout-chart-h);
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  padding: 10px 18px 8px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  background: rgba(8, 14, 22, 0.56);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  pointer-events: auto;
+  color: var(--ratawi-text-strong);
+}
+
+.reveal-bottom-chart.alert {
+  border-color: rgba(255, 77, 77, 0.55);
+}
+
+.bottom-chart-head {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 24px;
+}
+
+.bottom-chart-meta {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+
+.bottom-chart-title {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.11em;
+  text-transform: uppercase;
+  color: #4dd0e1;
+  white-space: nowrap;
+}
+
+.bottom-chart-val {
+  font-family: var(--ratawi-font-numeric);
+  font-size: 17px;
+  font-variant-numeric: tabular-nums;
+  color: #f7fbff;
+  white-space: nowrap;
+}
+
+.bottom-chart-val small {
+  margin-left: 4px;
+  font-size: 11px;
+  color: var(--ratawi-muted);
+}
+
+.bottom-chart-range {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11px;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--ratawi-muted);
+  white-space: nowrap;
+}
+
+.bottom-chart-legend {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 11px;
+  color: var(--ratawi-muted);
+  margin-left: 4px;
+}
+
+.bottom-chart-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.bottom-chart-legend i.actual {
+  display: inline-block;
+  width: 14px;
+  height: 2px;
+  background: #2be7ff;
+  box-shadow: 0 0 6px #2be7ff;
+}
+
+.bottom-chart-legend i.forecast {
+  display: inline-block;
+  width: 14px;
+  height: 0;
+  border-top: 2px dashed #ff3eb5;
+}
+
+.bottom-chart-controls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.bottom-chart-readout {
+  font-family: var(--ratawi-font-numeric);
+  font-size: 11.5px;
+  color: var(--ratawi-muted);
+  white-space: nowrap;
+}
+
+.bottom-chart-readout b {
+  color: #f7fbff;
+  font-weight: 500;
+}
+
+.bottom-chart-btns {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.reveal-bottom-chart .chip {
+  height: 24px;
+  padding: 0 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(77, 208, 225, 0.28);
+  background: rgba(8, 16, 26, 0.55);
+  color: rgba(232, 244, 252, 0.85);
+  font-family: inherit;
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  transition: border-color 0.2s ease, background 0.2s ease, color 0.2s ease;
+}
+
+.reveal-bottom-chart .chip:hover,
+.reveal-bottom-chart .chip:focus-visible {
+  border-color: rgba(77, 208, 225, 0.65);
+  color: #fff;
+  outline: none;
+}
+
+.reveal-bottom-chart .chip.on {
+  border-color: rgba(77, 208, 225, 0.7);
+  background: rgba(77, 208, 225, 0.16);
+  color: #e8fbff;
+}
+
+.bottom-chart-body {
+  flex: 1 1 0;
+  min-height: 0;
+  margin-top: 2px;
+  display: flex;
+  align-items: stretch;
+}
+
+.bottom-chart-body .lc {
+  width: 100%;
+  height: 100%;
+}
+
+.bottom-chart-body .lc svg {
+  width: 100%;
+  height: 100%;
+}
+
+.bottom-chart-scrub {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  padding: 2px 16px 0 40px;
+}
+
+.bottom-chart-scrub input[type='range'] {
+  width: 100%;
+  height: 12px;
+  margin: 0;
+  accent-color: #4dd0e1;
+  cursor: pointer;
+}
+
+/* Never dim right rail, bottom chart, brand, nav, or switch when idle */
+:root[data-hud-dimmed='on'] .reveal-hud > .reveal-right-rail,
+:root[data-hud-dimmed='on'] .reveal-hud > .reveal-bottom-chart,
+:root[data-hud-dimmed='on'] .reveal-right-rail,
+:root[data-hud-dimmed='on'] .reveal-bottom-chart,
+:root[data-hud-dimmed='on'] .reveal-brand,
+:root[data-hud-dimmed='on'] .explore-bar,
+:root[data-hud-dimmed='on'] .admin-menu,
+:root[data-hud-dimmed='on'] .agup-switch {
+  opacity: 1;
+  filter: none;
+  pointer-events: auto;
+}

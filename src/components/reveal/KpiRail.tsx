@@ -1,5 +1,5 @@
 import { FORECAST_END_INDEX, TRAJECTORY } from '../../data/defaults';
-import { KPIS } from '../../data/kpis';
+import { KPIS, type KpiId } from '../../data/kpis';
 import { isAgupOnline } from '../../data/presets';
 import { snapshotAtMonth } from '../../data/series';
 import { useCeremonyStore } from '../../data/store';
@@ -8,16 +8,26 @@ import { relatedKpis } from '../../scene/explore/assets';
 import { exploreStore, useExploreState } from '../../scene/explore/exploreStore';
 import { CountText } from '../CountText';
 
-export function KpiRail({ state, interactive = false }: { state: SceneState; interactive?: boolean }) {
+export function KpiRail({
+  state,
+  interactive = false,
+  excludeIds = [],
+}: {
+  state: SceneState;
+  interactive?: boolean;
+  excludeIds?: KpiId[];
+}) {
   const { selectedId, kpiId } = useExploreState();
   const related = interactive ? relatedKpis(selectedId) : [];
   const store = useCeremonyStore();
   const online = isAgupOnline(store.snapshot, store.presets) || state.step >= 2;
   const forecast = snapshotAtMonth(FORECAST_END_INDEX, store.presets, online);
   const end = TRAJECTORY[FORECAST_END_INDEX];
+  const visibleKpis = excludeIds.length ? KPIS.filter((k) => !excludeIds.includes(k.id)) : KPIS;
+
   return (
     <div className="reveal-rail">
-      {KPIS.map((kpi) => {
+      {visibleKpis.map((kpi) => {
         const value = kpi.value(state);
         const tone = kpi.tone?.(state) ?? 'default';
         const alert = kpi.alert?.(state);
@@ -55,7 +65,7 @@ export function KpiRail({ state, interactive = false }: { state: SceneState; int
             ) : null}
             {interactive ? (
               <div className="kpi-tip">
-                June 2026 to {end.label} {end.year} · click to open
+                June 2026 to {end.label} {end.year} · click to view chart
                 <span className="kpi-forecast">
                   Forecast {end.label} {end.year}: {kpi.value({ ...state, ...forecast }).toFixed(kpi.decimals)} {kpi.unit}
                 </span>

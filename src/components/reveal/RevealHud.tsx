@@ -1,4 +1,3 @@
-import { useEffect, useRef, useState } from 'react';
 import { WORDING } from '../../data/ceremonyConfig';
 import { useDisplayedKpis } from '../../hooks/useDisplayedKpis';
 import { useSceneSnapshot } from '../../scene/useSceneClock';
@@ -6,44 +5,19 @@ import { AlHarisHomeMark } from '../AlHarisHomeMark';
 import { Compass } from './Compass';
 import { HeroNumber } from './HeroNumber';
 import { KpiRail } from './KpiRail';
-import { OilTimeline } from './OilTimeline';
-import { exploreStore } from '../../scene/explore/exploreStore';
+import { BottomChartPanel } from './charts/BottomChartPanel';
+import { exploreStore, useExploreState } from '../../scene/explore/exploreStore';
 import { useTimeOfDay } from '../../state/sceneSettings';
 import { useHudAutoDim } from '../../hooks/useHudAutoDim';
-import { useAsOfState } from '../../data/asOfStore';
-import { useFieldTour } from '../../scene/explore/fieldTour';
 
 export function RevealHud({ interactive = false }: { interactive?: boolean }) {
   const live = useSceneSnapshot();
   const state = useDisplayedKpis(live);
   const { mode } = useTimeOfDay();
+  const { kpiId } = useExploreState();
   useHudAutoDim();
-  const asOf = useAsOfState();
-  const tour = useFieldTour();
-  const [bottomHover, setBottomHover] = useState(false);
-  const showScrub = bottomHover || asOf.playing || asOf.index != null || tour.playing;
   const gold = state.gold > 0.5;
-  const [sheetOpen, setSheetOpen] = useState(false);
-
-  const dockRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    const el = dockRef.current;
-    if (!el) return;
-    const root = el.closest('.reveal-root') as HTMLElement | null;
-    const apply = () => {
-      const parent = (el.offsetParent as HTMLElement | null) ?? el.parentElement;
-      const fromBottom = (parent?.clientHeight ?? 1080) - el.offsetTop;
-      root?.style.setProperty('--reveal-dock-height', `${Math.max(0, fromBottom)}px`);
-    };
-    apply();
-    const ro = new ResizeObserver(apply);
-    ro.observe(el);
-    return () => {
-      ro.disconnect();
-      root?.style.removeProperty('--reveal-dock-height');
-    };
-  }, []);
+  const heroActive = kpiId === null || kpiId === 'oil';
 
   return (
     <div className={`reveal-hud ${gold ? 'gold' : ''} ${interactive ? 'interactive' : ''} ${mode === 'day' ? 'day' : ''}`}>
@@ -53,37 +27,31 @@ export function RevealHud({ interactive = false }: { interactive?: boolean }) {
           <h1>{WORDING.title}</h1>
         </div>
       </div>
-      {interactive ? (
-        <div className="reveal-hero-hit" onClick={() => exploreStore.openKpi('oil')}>
-          <HeroNumber state={state} />
-        </div>
-      ) : (
-        <HeroNumber state={state} />
-      )}
       <Compass />
-      <div
-        className={`reveal-bottom-dock${sheetOpen ? ' sheet-open' : ''}${showScrub ? ' scrub-on' : ''}`}
-        ref={dockRef}
-        onPointerEnter={() => setBottomHover(true)}
-        onPointerLeave={() => setBottomHover(false)}
-      >
-        <div className="reveal-scrub-hotspot" aria-hidden="true" />
-        <div className="reveal-compact-bar">
-          <OilTimeline hall />
-          <button
-            type="button"
-            className="reveal-kpi-toggle"
-            aria-expanded={sheetOpen}
-            aria-controls="reveal-kpi-sheet"
-            onClick={() => setSheetOpen((v) => !v)}
+      <aside className="reveal-right-rail" aria-label="Production KPIs">
+        {interactive ? (
+          <div
+            className={`reveal-hero-card reveal-hero-hit${heroActive ? ' active' : ''}`}
+            role="button"
+            tabIndex={0}
+            aria-label="Oil production trend"
+            onClick={() => exploreStore.openKpi('oil')}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') exploreStore.openKpi('oil');
+            }}
           >
-            {sheetOpen ? 'Close KPIs' : 'KPIs'}
-          </button>
+            <HeroNumber state={state} />
+          </div>
+        ) : (
+          <div className="reveal-hero-card">
+            <HeroNumber state={state} />
+          </div>
+        )}
+        <div className="reveal-kpi-grid">
+          <KpiRail state={state} interactive={interactive} excludeIds={['oil']} />
         </div>
-        <div id="reveal-kpi-sheet" className="reveal-kpi-sheet">
-          <KpiRail state={state} interactive={interactive} />
-        </div>
-      </div>
+      </aside>
+      <BottomChartPanel state={state} interactive={interactive} />
     </div>
   );
 }
