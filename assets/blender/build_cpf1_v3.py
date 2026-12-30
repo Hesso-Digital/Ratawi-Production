@@ -256,10 +256,19 @@ def tank(name, x, y, r, h, roof="shallow"):
     r = r * 1.08
     cyl(f"{name}_shell", (x, y, h / 2), r, h, MAT["yellow"], verts=24)
     if roof == "cone":
-        cone(f"{name}_roof", (x, y, h + r * 0.22), r * 1.02, 0.04, r * 0.44, MAT["yellow_dk"], verts=20)
+        # Crop 03: second-group tanks have a clear conical roof.
+        cone(f"{name}_roof", (x, y, h + r * 0.28), r * 1.02, 0.03, r * 0.56, MAT["yellow_dk"], verts=20)
     else:
-        cone(f"{name}_roof", (x, y, h + 0.05), r * 1.01, r * 0.72, 0.12, MAT["yellow_dk"], verts=24)
-        railing_ring(f"{name}_rail", x, y, h + 0.08, r * 0.92)
+        # Crops 01/02: the two large main-farm tanks have shallow, nearly flat dome roofs.
+        bpy.ops.mesh.primitive_uv_sphere_add(segments=20, ring_count=10, radius=r * 0.98, location=(x, y, h))
+        dome = bpy.context.object
+        dome.name = f"{name}_roof"
+        dome.scale = (1.0, 1.0, 0.22)
+        bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
+        dome.data.materials.append(MAT["yellow_dk"])
+        shade(dome)
+        link(dome, BODY)
+        railing_ring(f"{name}_rail", x, y, h + 0.06, r * 0.92)
     stairs(f"{name}_stair", x + r + 0.04, y - 0.12, 0.02, h)
     cyl(f"{name}_ladder", (x - r - 0.03, y, h / 2), 0.018, h, MAT["steel"], verts=6, bucket=DRESS)
     pipe(f"{name}_out", (x, y, 0.12), (x, y - r - 0.35, 0.12), 0.03, MAT["pipe"])
@@ -356,143 +365,136 @@ def lamp(name, x, y, h=1.15):
 
 
 # ---------------------------------------------------------------------------
-# Site
+# Site. Camp sits on +Y (near the dashboard CPF-1 camera). The flare stays on
+# the inspect point. Plots sit apart, with open sand and roads between them.
+# Process, tanks and vessels are shifted away from the flare so the pit reads
+# as its own plot. The continuous outer wall is omitted: the footage does not
+# show that boundary.
 # ---------------------------------------------------------------------------
-box("ground", (0, 0, -0.03), (16.2, 13.0, 0.06), MAT["sand"])
-# approximate outer wall
-wall_rect("site", 0, 0, 15.8, 12.6, h=0.16, t=0.07)
+box("ground", (0, 0, -0.03), (15.6, 12.6, 0.06), MAT["sand"])
 
-# roads
-box("road_central", (0.15, 0.4, 0.01), (0.72, 11.4, 0.02), MAT["asphalt"])
-box("road_cross_n", (0.0, 3.15, 0.012), (14.6, 0.55, 0.02), MAT["asphalt"])
-box("road_cross_m", (0.0, 0.55, 0.012), (14.6, 0.5, 0.02), MAT["asphalt"])
-box("road_cross_s", (0.0, -2.55, 0.012), (14.6, 0.5, 0.02), MAT["asphalt"])
-box("road_west", (-4.6, 0.2, 0.012), (0.5, 11.2, 0.02), MAT["asphalt"])
-box("road_east", (4.7, -0.4, 0.012), (0.5, 10.4, 0.02), MAT["asphalt"])
-# curved camp junction
-cyl("road_curve", (0.15, 5.55, 0.012), 0.85, 0.02, MAT["asphalt"], verts=20)
-# striped crossing
+# roads with open desert between plots
+box("road_central", (1.55, 0.05, 0.01), (0.4, 10.6, 0.02), MAT["asphalt"])
+box("road_cross_camp", (0.5, 4.5, 0.012), (12.4, 0.3, 0.02), MAT["asphalt"])
+box("road_cross_mid", (1.3, 1.15, 0.012), (9.6, 0.26, 0.02), MAT["asphalt"])
+box("road_cross_tanks", (2.2, -2.45, 0.012), (7.6, 0.26, 0.02), MAT["asphalt"])
+box("road_west", (-2.15, 0.55, 0.012), (0.26, 6.6, 0.02), MAT["asphalt"])
+box("road_east", (5.7, 0.15, 0.012), (0.26, 6.2, 0.02), MAT["asphalt"])
+box("road_flare", (-4.55, -3.15, 0.012), (2.2, 0.24, 0.02), MAT["asphalt"])
+cyl("road_curve", (1.55, 5.55, 0.012), 0.62, 0.02, MAT["asphalt"], verts=20)
 for i in range(6):
-    box(f"crossing_{i}", (-0.22 + i * 0.12, 5.15, 0.025), (0.06, 0.28, 0.01), MAT["white"])
-# camp gate barrier
-box("gate_bar", (0.15, 5.85, 0.12), (0.7, 0.04, 0.04), MAT["brown"])
+    box(f"crossing_{i}", (1.2 + i * 0.12, 5.15, 0.025), (0.06, 0.24, 0.01), MAT["white"])
+box("gate_bar", (1.55, 5.85, 0.12), (0.62, 0.04, 0.04), MAT["brown"])
 
-# plot walls
-wall_rect("plot_camp", -2.4, 4.55, 6.4, 2.3, h=0.14)
-wall_rect("plot_vessels", 2.7, 2.55, 3.4, 1.7, h=0.14)
-wall_rect("plot_process", 0.4, 0.15, 5.6, 2.4, h=0.14)
-wall_rect("plot_tanks", -0.2, -4.15, 6.2, 2.5, h=0.16)
-wall_rect("plot_pond", -5.15, -3.55, 2.6, 2.0, h=0.12)
-wall_rect("plot_build", -5.3, 1.35, 2.8, 2.2, h=0.12)
+# plot walls, kept tight to each plot so sand gaps remain visible
+wall_rect("plot_camp", -1.2, 5.5, 5.6, 1.25, h=0.12)
+wall_rect("plot_vessels", 4.15, 2.35, 2.15, 1.05, h=0.12)
+wall_rect("plot_t2", 6.6, 2.4, 1.7, 1.05, h=0.12)
+wall_rect("plot_process", 2.7, -0.15, 3.3, 1.45, h=0.12)
+wall_rect("plot_tanks", 3.35, -4.7, 5.0, 1.7, h=0.14)
+wall_rect("plot_pond", -0.15, -3.45, 1.7, 1.2, h=0.11)
+wall_rect("plot_build", -6.45, 2.55, 1.9, 1.55, h=0.11)
 
-# camp and admin
-wall_rect("cabin_yard_a", -5.35, 4.55, 2.3, 1.9, h=0.16, mat=MAT["brown"])
-cabin_row("cabin_a", -6.15, 4.85, 4)
-cabin_row("cabin_b", -6.15, 4.25, 4)
-building("hall", -1.35, 4.45, 2.3, 0.85, 0.55, MAT["beige"], MAT["grey"], windows=False)
-# multi-span roof ridges
-for i, ox in enumerate((-0.7, -0.15, 0.4)):
-    box(f"hall_ridge_{i}", (-1.35 + ox, 4.45, 0.62), (0.5, 0.88, 0.08), MAT["grey"])
-# open bays at one end
+# camp and admin on the near / north side, matching the 02:15 master foreground
+wall_rect("cabin_yard_a", -5.75, 5.5, 1.85, 1.25, h=0.14, mat=MAT["brown"])
+cabin_row("cabin_a", -6.4, 5.72, 4)
+cabin_row("cabin_b", -6.4, 5.28, 4)
+building("hall", -1.55, 5.5, 1.85, 0.64, 0.52, MAT["beige"], MAT["grey"], windows=False)
+for i, ox in enumerate((-0.55, -0.05, 0.45)):
+    box(f"hall_ridge_{i}", (-1.55 + ox, 5.5, 0.58), (0.42, 0.66, 0.08), MAT["grey"])
 for i in range(3):
-    box(f"hall_bay_{i}", (-2.35, 4.15 + i * 0.28, 0.22), (0.08, 0.08, 0.44), MAT["steel"])
-building("admin", 1.55, 4.5, 1.15, 0.85, 0.85, MAT["white"], MAT["grey"])
-box("admin_base", (1.55, 4.5, 0.16), (1.17, 0.87, 0.32), MAT["brown"])
-box("admin_stair", (2.2, 4.5, 0.4), (0.12, 0.28, 0.8), MAT["steel"], DRESS)
-# palms near camp
-for i, (px, py) in enumerate(((-0.2, 4.95), (0.35, 5.05), (2.3, 5.05))):
+    box(f"hall_bay_{i}", (-2.4, 5.26 + i * 0.22, 0.2), (0.08, 0.08, 0.4), MAT["steel"])
+building("admin", 2.2, 5.5, 1.0, 0.66, 0.82, MAT["white"], MAT["grey"])
+box("admin_base", (2.2, 5.5, 0.15), (1.02, 0.68, 0.3), MAT["brown"])
+box("admin_stair", (2.78, 5.5, 0.38), (0.12, 0.22, 0.76), MAT["steel"], DRESS)
+for i, (px, py) in enumerate(((-0.35, 5.82), (0.25, 5.84), (2.9, 5.84))):
     cyl(f"palm_t{i}", (px, py, 0.28), 0.03, 0.56, MAT["brown"], verts=6)
     sphere(f"palm_c{i}", (px, py, 0.6), 0.16, MAT["yellow_dk"], segs=8)
 
-# small yellow vessels: front row 6, rear row 6 (rear approximate)
+# small yellow vessels, separate plot east of the central road
 for i in range(6):
-    vessel_small(f"sv_f{i}", 1.7 + i * 0.38, 2.28)
+    vessel_small(f"sv_f{i}", 3.35 + i * 0.32, 2.15)
 for i in range(6):
-    vessel_small(f"sv_r{i}", 1.7 + i * 0.38, 2.78)
-pipe("sv_header", (1.6, 2.53, 0.1), (3.7, 2.53, 0.1), 0.025, MAT["pipe"])
+    vessel_small(f"sv_r{i}", 3.35 + i * 0.32, 2.55)
+pipe("sv_header", (3.25, 2.35, 0.1), (5.05, 2.35, 0.1), 0.025, MAT["pipe"])
 
-# second tank group
-tank("t2a", 3.35, 1.15, 0.38, 0.95, roof="cone")
-tank("t2b", 4.25, 1.15, 0.38, 0.95, roof="cone")
-wall_rect("bund_t2", 3.8, 1.15, 2.1, 1.35, h=0.14)
+# second tank group: two conical-roof tanks, crop 03
+tank("t2a", 6.2, 2.4, 0.36, 0.95, roof="cone")
+tank("t2b", 7.0, 2.4, 0.36, 0.95, roof="cone")
+wall_rect("bund_t2", 6.6, 2.4, 1.65, 1.0, h=0.13)
 
-# main tank farm
-tank("t_small", -0.15, -3.55, 0.42, 0.85, roof="cone")
-tank("t_big_a", -2.15, -4.45, 0.62, 0.95, roof="shallow")
-tank("t_big_b", 1.85, -4.45, 0.62, 0.95, roof="shallow")
-wall_rect("bund_small", -0.15, -3.55, 1.5, 1.35, h=0.15)
-wall_rect("bund_a", -2.15, -4.45, 1.9, 1.7, h=0.15)
-wall_rect("bund_b", 1.85, -4.45, 1.9, 1.7, h=0.15)
+# main tank farm: three tanks in separate bunds, on the far plot and clear of the flare
+# Smaller conical tank stays on the near side of the farm so all three read
+# from the dashboard CPF-1 camera.
+tank("t_small", 1.45, -4.05, 0.4, 0.85, roof="cone")
+tank("t_big_a", 3.35, -5.15, 0.58, 0.95, roof="shallow")
+tank("t_big_b", 5.5, -5.15, 0.58, 0.95, roof="shallow")
+wall_rect("bund_small", 1.45, -4.05, 1.2, 1.05, h=0.14)
+wall_rect("bund_a", 3.35, -5.15, 1.5, 1.3, h=0.14)
+wall_rect("bund_b", 5.5, -5.15, 1.5, 1.3, h=0.14)
 
-# dark lined pond
-box("pond_liner", (-5.15, -3.55, 0.02), (2.15, 1.45, 0.04), MAT["liner"])
-box("pond_water", (-5.15, -3.55, 0.06), (1.95, 1.25, 0.04), MAT["pond"])
-# lift the liner so the dark pond reads from the dashboard camera
+# dark lined pond, in front of the main tank farm and clear of the flare pit
+box("pond_liner", (-0.15, -3.45, 0.02), (1.4, 0.95, 0.04), MAT["liner"])
+box("pond_water", (-0.15, -3.45, 0.06), (1.22, 0.78, 0.04), MAT["pond"])
 MAT["pond"].node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = rgba("#1a2830")
-fence_rect("pond_fence", -5.15, -3.55, 2.35, 1.65, h=0.22)
-pipe("pond_in", (-4.1, -2.85, 0.18), (-4.35, -3.15, 0.08), 0.025, MAT["pipe"])
+fence_rect("pond_fence", -0.15, -3.45, 1.6, 1.12, h=0.2)
+pipe("pond_in", (0.65, -3.05, 0.18), (0.4, -3.25, 0.08), 0.025, MAT["pipe"])
 
-# other ponds, approximate
-box("pond_blue", (6.15, -3.35, 0.04), (1.5, 0.85, 0.03), MAT["pond_blue"])
-box("pond_irr_a", (6.05, -5.15, 0.035), (1.3, 0.7, 0.03), MAT["pond"])
-box("pond_irr_b", (6.45, -5.45, 0.03), (0.7, 0.45, 0.025), MAT["pond"])
+# other ponds, approximate, east edge
+box("pond_blue", (6.85, -3.2, 0.04), (1.0, 0.62, 0.03), MAT["pond_blue"])
+box("pond_irr_a", (6.7, -4.7, 0.035), (0.95, 0.5, 0.03), MAT["pond"])
+box("pond_irr_b", (7.0, -4.95, 0.03), (0.5, 0.32, 0.025), MAT["pond"])
 
-# process buildings, approximate
-building("pb_long", -0.6, 0.15, 1.8, 0.55, 0.42, MAT["beige"], MAT["grey"])
-building("pb_a", 1.15, -0.35, 0.7, 0.45, 0.32, MAT["beige"], MAT["grey"])
-building("pb_b", 1.9, 0.35, 0.55, 0.4, 0.28, MAT["white"], MAT["grey"])
-building("pb_mod", -1.7, 0.55, 0.7, 0.35, 0.26, MAT["cabin"], MAT["grey"])
-# open sided shelter
-box("shelter_roof", (0.55, -0.85, 0.38), (0.9, 0.5, 0.04), MAT["brown"])
-for dx, dy in ((-0.38, -0.18), (0.38, -0.18), (-0.38, 0.18), (0.38, 0.18)):
-    box(f"shelter_p_{dx}_{dy}", (0.55 + dx, -0.85 + dy, 0.19), (0.05, 0.05, 0.38), MAT["steel"])
+# process buildings, approximate, kept in the process plot and east of the flare
+building("pb_long", 2.15, 0.05, 1.4, 0.42, 0.4, MAT["beige"], MAT["grey"])
+building("pb_a", 3.55, -0.4, 0.58, 0.38, 0.3, MAT["beige"], MAT["grey"])
+building("pb_b", 4.1, 0.22, 0.46, 0.34, 0.26, MAT["white"], MAT["grey"])
+building("pb_mod", 1.35, 0.35, 0.54, 0.28, 0.24, MAT["cabin"], MAT["grey"])
+box("shelter_roof", (3.05, -0.78, 0.36), (0.72, 0.38, 0.04), MAT["brown"])
+for dx, dy in ((-0.3, -0.12), (0.3, -0.12), (-0.3, 0.12), (0.3, 0.12)):
+    box(f"shelter_p_{dx}_{dy}", (3.05 + dx, -0.78 + dy, 0.18), (0.05, 0.05, 0.36), MAT["steel"])
 
 # process columns: visible ones only
-cyl("col_main", (0.15, 0.05, 0.85), 0.16, 1.7, MAT["yellow"], verts=16)
+cyl("col_main", (2.75, -0.05, 0.85), 0.16, 1.7, MAT["yellow"], verts=16)
 for z in (0.55, 1.05, 1.5):
-    railing_ring(f"col_main_p{z}", 0.15, 0.05, z, 0.22)
-pipe("col_main_top", (0.15, 0.05, 1.7), (0.45, 0.25, 1.45), 0.03, MAT["pipe"])
-cyl("col_b", (-0.35, 0.35, 0.7), 0.12, 1.4, MAT["yellow"], verts=14)
-# inclined vessels
-cyl("incl_a", (0.85, 0.15, 0.38), 0.12, 0.7, MAT["yellow"], verts=12, rot=(0, math.radians(62), 0.3))
-cyl("incl_b", (1.15, -0.05, 0.34), 0.11, 0.62, MAT["yellow"], verts=12, rot=(0, math.radians(58), -0.2))
+    railing_ring(f"col_main_p{z}", 2.75, -0.05, z, 0.22)
+pipe("col_main_top", (2.75, -0.05, 1.7), (3.05, 0.15, 1.45), 0.03, MAT["pipe"])
+cyl("col_b", (2.25, 0.25, 0.7), 0.12, 1.4, MAT["yellow"], verts=14)
+cyl("incl_a", (3.35, 0.05, 0.38), 0.12, 0.7, MAT["yellow"], verts=12, rot=(0, math.radians(62), 0.3))
+cyl("incl_b", (3.65, -0.15, 0.34), 0.11, 0.62, MAT["yellow"], verts=12, rot=(0, math.radians(58), -0.2))
 
-# lattice tower, generic function
-lattice_tower("lattice", -1.85, -0.35, 4.4, base=0.34, top=0.16)
-lattice_tower("lattice_base", -1.85, -0.35, 0.7, base=0.42, top=0.34, mat=MAT["lattice_red"])
+lattice_tower("lattice", 1.7, -0.4, 4.4, base=0.34, top=0.16)
+lattice_tower("lattice_base", 1.7, -0.4, 0.7, base=0.42, top=0.34, mat=MAT["lattice_red"])
 
-# white stack and smaller vent
 for i, z in enumerate((0.45, 1.15, 1.85, 2.55)):
-    cyl(f"stack_seg{i}", (5.55, -1.75, z), 0.16, 0.68, MAT["white"], verts=16)
-cyl("stack_open", (5.55, -1.75, 2.95), 0.13, 0.08, MAT["steel_dk"], verts=16)
+    cyl(f"stack_seg{i}", (6.85, -1.2, z), 0.16, 0.68, MAT["white"], verts=16)
+cyl("stack_open", (6.85, -1.2, 2.95), 0.13, 0.08, MAT["steel_dk"], verts=16)
 for z in (1.3, 2.0, 2.6):
-    cyl(f"stack_hole{z}", (5.55, -1.58, z), 0.035, 0.04, MAT["steel_dk"], verts=8, rot=(math.radians(90), 0, 0))
-box("stack_base_eq", (5.25, -1.75, 0.16), (0.35, 0.28, 0.28), MAT["pond_blue"])
-lattice_tower("vent", 6.15, -2.35, 1.35, base=0.16, top=0.12, mat=MAT["yellow_dk"])
-pipe("vent_pipe", (6.15, -2.35, 1.35), (6.35, -2.15, 1.15), 0.02, MAT["pipe"])
+    cyl(f"stack_hole{z}", (6.85, -1.03, z), 0.035, 0.04, MAT["steel_dk"], verts=8, rot=(math.radians(90), 0, 0))
+box("stack_base_eq", (6.55, -1.2, 0.16), (0.35, 0.28, 0.28), MAT["pond_blue"])
+lattice_tower("vent", 7.2, -1.7, 1.35, base=0.16, top=0.12, mat=MAT["yellow_dk"])
+pipe("vent_pipe", (7.2, -1.7, 1.35), (7.35, -1.5, 1.15), 0.02, MAT["pipe"])
 
-# pipe racks and ground corridor
-rack_run("rack_main", -3.4, -0.9, 3.6, -0.9, z=0.58, pipes=4)
-rack_run("rack_cross", 0.9, -2.2, 0.9, 1.6, z=0.52, pipes=3)
-rack_run("rack_tanks", -2.4, -3.15, 2.2, -3.15, z=0.42, pipes=3)
-ground_corridor("corr", [(-7.2, -2.2), (-3.6, -2.2), (-3.6, 2.4)], n=5)
+rack_run("rack_main", 0.9, -0.95, 4.6, -0.95, z=0.58, pipes=4)
+rack_run("rack_cross", 3.2, -1.9, 3.2, 1.0, z=0.52, pipes=3)
+rack_run("rack_tanks", 1.6, -3.05, 4.8, -3.05, z=0.42, pipes=3)
+ground_corridor("corr", [(-1.7, -1.55), (-1.7, 2.2), (0.6, 2.2)], n=5)
 
-# construction yard
-cyl("found_ring_a", (-5.55, 1.15, 0.06), 0.42, 0.1, MAT["found"], verts=20)
-cyl("found_ring_a_in", (-5.55, 1.15, 0.07), 0.32, 0.08, MAT["sand"], verts=20)
-cyl("found_ring_b", (-5.55, 1.95, 0.05), 0.28, 0.08, MAT["found"], verts=16)
-cyl("found_ring_b_in", (-5.55, 1.95, 0.06), 0.2, 0.06, MAT["sand"], verts=16)
-box("found_slab", (-4.35, 1.55, 0.04), (1.3, 0.7, 0.06), MAT["found"])
+# construction yard, west plot with open ground around it
+cyl("found_ring_a", (-6.7, 2.3, 0.06), 0.38, 0.1, MAT["found"], verts=20)
+cyl("found_ring_a_in", (-6.7, 2.3, 0.07), 0.28, 0.08, MAT["sand"], verts=20)
+cyl("found_ring_b", (-6.7, 3.0, 0.05), 0.24, 0.08, MAT["found"], verts=16)
+cyl("found_ring_b_in", (-6.7, 3.0, 0.06), 0.16, 0.06, MAT["sand"], verts=16)
+box("found_slab", (-5.55, 2.65, 0.04), (1.0, 0.52, 0.06), MAT["found"])
 for i in range(4):
     for j in range(2):
-        box(f"footing_{i}_{j}", (-4.8 + i * 0.3, 1.38 + j * 0.32, 0.09), (0.1, 0.1, 0.08), MAT["concrete"])
+        box(f"footing_{i}_{j}", (-5.9 + i * 0.24, 2.5 + j * 0.26, 0.09), (0.1, 0.1, 0.08), MAT["concrete"])
 for i in range(5):
-    cyl(f"lay_pipe_{i}", (-6.3, 0.55 + i * 0.08, 0.06), 0.03, 0.7, MAT["pipe"], verts=8, rot=(0, math.radians(90), 0))
-# crane
-box("crane_base", (-3.3, -1.7, 0.12), (0.28, 0.22, 0.2), MAT["brown"])
-pipe("crane_boom", (-3.3, -1.7, 0.25), (-2.5, -1.15, 1.15), 0.025, MAT["yellow_dk"])
+    cyl(f"lay_pipe_{i}", (-7.15, 1.75 + i * 0.08, 0.06), 0.03, 0.55, MAT["pipe"], verts=8, rot=(0, math.radians(90), 0))
+box("crane_base", (-0.3, -1.35, 0.12), (0.28, 0.22, 0.2), MAT["brown"])
+pipe("crane_boom", (-0.3, -1.35, 0.25), (0.4, -0.85, 1.15), 0.025, MAT["yellow_dk"])
 
-# flare pit at the existing inspect point
+# flare pit at the existing inspect point, with open sand toward the process plots
 fx, fy = FLARE_XY
 wall_rect("flare_pit", fx, fy, 2.3, 2.1, h=0.22, t=0.08)
 fence_rect("flare_fence", fx, fy, 2.05, 1.85, h=0.32)
@@ -504,13 +506,13 @@ pipe("flare_feed", (fx + 0.9, fy, 0.2), (fx + 0.15, fy, 1.4), 0.05, MAT["pipe_dk
 pipe("flare_feed2", (fx + 0.15, fy, 1.4), (fx, fy, 2.2), 0.045, MAT["pipe_dk"])
 cyl("flare_ladder", (fx - 0.12, fy, 2.6), 0.015, 5.2, MAT["steel"], verts=6, bucket=DRESS)
 
-# inlet header near the gathering side
-for i, y in enumerate((-1.6, -2.6, -3.6)):
-    cyl(f"inlet_stem_{i}", (-5.4, y, 0.7), 0.03, 0.7, MAT["steel_dk"], verts=8)
-    sphere(f"InletValve_{i+1}", (-5.4, y, 1.15), 0.12, EM["valve"], KEEP, segs=12)
+# inlet header on the plant side of the open flare approach
+for i, y in enumerate((-1.35, -2.15, -2.95)):
+    cyl(f"inlet_stem_{i}", (-3.15, y, 0.7), 0.03, 0.7, MAT["steel_dk"], verts=8)
+    sphere(f"InletValve_{i+1}", (-3.15, y, 1.15), 0.12, EM["valve"], KEEP, segs=12)
 
 # lamps
-for i, (x, y) in enumerate(((-3.2, 3.15), (2.4, 3.15), (-3.2, 0.55), (3.4, -2.55), (0.15, 5.4), (-5.4, -2.55))):
+for i, (x, y) in enumerate(((-2.15, 4.5), (3.4, 4.5), (-2.15, 1.15), (5.7, -2.45), (1.55, 5.45), (-4.55, -3.15))):
     lamp(f"lamp{i}", x, y)
 
 # named emissive groups
@@ -531,18 +533,18 @@ sphere("Pilot", (fx + 0.08, fy, 6.22), 0.035, EM["pilot"], KEEP, segs=8)
 
 # aviation lights on lattice and stack
 for name, loc in (
-    ("av1", (-1.85, -0.35, 4.42)),
-    ("av2", (5.55, -1.75, 3.02)),
+    ("av1", (1.7, -0.4, 4.42)),
+    ("av2", (6.85, -1.2, 3.02)),
     ("av3", (fx, fy, 6.55)),
 ):
     sphere(name, loc, 0.04, EM["red"], KEEP, segs=8)
 
 # tank lights
-for i, (x, y, z) in enumerate(((-2.15, -4.45, 1.05), (1.85, -4.45, 1.05), (-0.15, -3.55, 0.95), (3.35, 1.15, 1.05), (4.25, 1.15, 1.05))):
+for i, (x, y, z) in enumerate(((1.45, -4.55, 1.15), (4.15, -4.7, 1.15), (5.5, -4.7, 1.05), (6.2, 2.25, 1.15), (7.0, 2.25, 1.15))):
     sphere(f"tl{i}", (x, y, z), 0.03, EM["warm"], KEEP, segs=8)
 
 # mast lights
-for i, (x, y) in enumerate(((-4.6, 3.15), (4.7, 0.55), (0.15, -2.55))):
+for i, (x, y) in enumerate(((-3.4, 3.7), (4.6, 0.7), (1.2, -2.0))):
     cyl(f"mast{i}", (x, y, 0.9), 0.03, 1.8, MAT["steel"], verts=8)
     sphere(f"ml{i}", (x, y, 1.85), 0.05, EM["white"], KEEP, segs=8)
 
