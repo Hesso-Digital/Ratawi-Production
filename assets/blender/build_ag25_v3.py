@@ -487,14 +487,109 @@ def add_zoom_density(col):
         cyl(col, f"{prefix}_in", 0.02, 0.7, (x, y + sy / 2 + 0.2, PAD_H + 0.4), galv, axis="Y", segs=6)
 
     # Lattice diagonals on the remaining faces, tied down to the pad.
-    lx, ly, lh = -0.31, -0.13, 3.25
+    lx, ly, lh = -0.31, -0.13, 2.45
     s = 0.38
-    for zh in (0.8, 1.8, 2.8):
-        pipe(col, f"lat_x1{zh}", (lx - s, ly - s, PAD_H + zh), (lx + s, ly - s, PAD_H + zh + 0.9), 0.012, steel, segs=5)
-        pipe(col, f"lat_x2{zh}", (lx + s, ly + s, PAD_H + zh), (lx - s, ly + s, PAD_H + zh + 0.9), 0.012, steel, segs=5)
+    for zh in (0.7, 1.5):
+        pipe(col, f"lat_x1{zh}", (lx - s, ly - s, PAD_H + zh), (lx + s, ly - s, PAD_H + min(lh, zh + 0.8)), 0.012, steel, segs=5)
+        pipe(col, f"lat_x2{zh}", (lx + s, ly + s, PAD_H + zh), (lx - s, ly + s, PAD_H + min(lh, zh + 0.8)), 0.012, steel, segs=5)
     for sx in (-s, s):
         for sy in (-s, s):
             box(col, f"lat_foot{sx}{sy}", (0.12, 0.12, 0.05), (lx + sx, ly + sy, PAD_H), steel)
+
+    add_audit_density(col)
+
+
+def add_audit_density(col):
+    """Readable pipe and equipment density for the overhead and the zoom crops."""
+    galv = mat("Galv", "#b7bec4", 0.38, 0.85)
+    grey = mat("PaintGrey", "#9aa1a6", 0.48, 0.25)
+    steel = mat("SteelDark", "#4b5157", 0.5, 0.55)
+    red = mat("PipeRed", "#a33a32", 0.45, 0.2)
+    blue = mat("EquipBlue", "#1f4f86", 0.4, 0.3)
+    yellow = mat("RailYellow", "#d4a017", 0.45, 0.15)
+    white = mat("PaintWhite", "#d5d8da", 0.46, 0.12)
+    rack_y = 1.31
+
+    # Extra rack tiers so the spine reads as a multi-pipe band from above.
+    for tier, z in enumerate((1.22, 1.40, 1.62, 1.78)):
+        for k, off in enumerate((-0.38, -0.26, -0.14, -0.02, 0.10, 0.22, 0.34)):
+            cyl(
+                col,
+                f"aud_rack{tier}_{k}",
+                0.022 if k % 3 else 0.028,
+                9.15,
+                (-0.02, rack_y + off, z),
+                red if (k + tier) % 4 == 0 else galv,
+                axis="X",
+                segs=8,
+            )
+    for i, x in enumerate((-4.5, -3.6, -2.7, -1.8, -0.9, 0.0, 0.9, 1.8, 2.7, 3.6, 4.5)):
+        box(col, f"aud_beam{i}", (0.06, 0.92, 0.05), (x, rack_y, 1.16), steel)
+        box(col, f"aud_beam2{i}", (0.05, 0.92, 0.04), (x, rack_y, 1.52), steel)
+        for s in (-1, 1):
+            box(col, f"aud_hanger{i}{s}", (0.03, 0.03, 0.42), (x, rack_y + s * 0.4, 1.16), steel)
+
+    # Crossovers and stair landings along the rack.
+    for i, x in enumerate((-3.9, -2.6, -1.2, 0.3, 1.8, 3.3)):
+        box(col, f"aud_xing{i}", (0.28, 1.15, 0.035), (x, rack_y, 1.86), yellow)
+        box(col, f"aud_xrail{i}", (0.28, 0.03, 0.03), (x, rack_y - 0.55, 2.02), yellow)
+        stairs(col, f"aud_st{i}", x + 0.22, rack_y - 0.78, PAD_H, 1.15, yellow)
+
+    # Process trains: denser verticals, red headers, and grating.
+    for i, x in enumerate((-1.43, -0.48, 0.59)):
+        for j, dx in enumerate((-0.36, -0.18, 0.0, 0.18, 0.36)):
+            cyl(col, f"aud_trv{i}_{j}", 0.045, 0.95, (x + dx, 2.42, PAD_H + 0.58), blue if j % 2 == 0 else white, segs=10)
+            cyl(col, f"aud_trn{i}_{j}", 0.016, 0.2, (x + dx, 2.42, PAD_H + 1.12), grey, segs=6)
+        for j, yy in enumerate((2.22, 2.48, 2.72, 2.96, 3.18)):
+            box(col, f"aud_trr{i}_{j}", (0.86, 0.02, 0.02), (x, yy, PAD_H + 0.84), red)
+            box(col, f"aud_trg{i}_{j}", (0.86, 0.018, 0.012), (x, yy, PAD_H + 0.5), steel)
+        cyl(col, f"aud_trh{i}", 0.02, 1.2, (x - 0.42, 2.7, PAD_H + 0.7), galv, axis="Y", segs=7)
+        pipe(col, f"aud_trp{i}", (x + 0.4, 2.2, PAD_H + 0.78), (x + 0.4, rack_y + 0.45, 1.4), 0.018, red, segs=6)
+        valve(col, f"aud_trvl{i}", x + 0.4, 1.9, PAD_H + 0.95, red)
+
+    # White units: ribbed roof stays, plus connected loops on both ends.
+    for i, x in enumerate((-4.70, -3.85, -2.97)):
+        for k in range(8):
+            box(col, f"aud_rib{i}_{k}", (0.7, 0.02, 0.018), (x, 1.78 + k * 0.12, PAD_H + 1.66), white)
+        cyl(col, f"aud_wu_a{i}", 0.018, 0.85, (x - 0.28, 1.7, PAD_H + 0.72), galv, axis="Y", segs=7)
+        cyl(col, f"aud_wu_b{i}", 0.016, 0.7, (x + 0.26, 1.65, PAD_H + 0.62), red, axis="Y", segs=7)
+        pipe(col, f"aud_wu_c{i}", (x, 1.55, PAD_H + 0.9), (x, rack_y + 0.42, 1.35), 0.016, galv, segs=6)
+        valve(col, f"aud_wu_v{i}", x - 0.28, 1.85, PAD_H + 0.78, red)
+
+    # Right end of the rack, filled with connected skids and pipe loops.
+    for i, x in enumerate((3.25, 3.7, 4.15, 4.6, 5.0)):
+        box(col, f"aud_re{i}", (0.34, 0.78, 0.06), (x, 2.15, PAD_H), steel)
+        cyl(col, f"aud_rev{i}", 0.07, 0.78, (x - 0.06, 2.15, PAD_H + 0.48), grey, segs=10)
+        cyl(col, f"aud_reb{i}", 0.055, 0.5, (x + 0.1, 2.32, PAD_H + 0.36), blue, segs=8)
+        pipe(col, f"aud_rep{i}", (x, 1.78, PAD_H + 0.58), (x, rack_y + 0.42, 1.32), 0.015, red if i % 2 == 0 else galv, segs=6)
+        box(col, f"aud_rer{i}", (0.28, 0.018, 0.018), (x, 2.5, PAD_H + 0.62), yellow)
+    for i, x in enumerate((3.4, 3.95, 4.5, 4.95)):
+        box(col, f"aud_rs{i}", (0.36, 0.58, 0.06), (x, -1.85, PAD_H), steel)
+        cyl(col, f"aud_rsh{i}", 0.08, 0.62, (x, -1.85, PAD_H + 0.26), grey, axis="Y", segs=10)
+        pipe(col, f"aud_rsp{i}", (x, -1.5, PAD_H + 0.46), (x, rack_y - 0.48, 1.22), 0.015, galv, segs=6)
+    cyl(col, "aud_re_hdr", 0.022, 1.9, (4.15, 1.78, PAD_H + 0.64), galv, axis="X", segs=8)
+    cyl(col, "aud_rs_hdr", 0.02, 1.7, (4.2, -1.48, PAD_H + 0.5), red, axis="X", segs=8)
+
+    # Cooler bays: extra louvres and inlet drops so each bay reads separately.
+    for prefix, x, y, nx, ny, z0 in (("ff_sq", -4.46, -0.58, 4, 6, 0.34), ("ff_lg", 0.70, -0.99, 4, 8, 0.78)):
+        cell_x, cell_y = 0.28, 0.32
+        sx, sy = nx * cell_x, ny * cell_y
+        for i in range(nx):
+            for j in range(ny):
+                cx = x - sx / 2 + (i + 0.5) * cell_x
+                cy = y - sy / 2 + (j + 0.5) * cell_y
+                for k in range(3):
+                    box(col, f"aud_{prefix}_{i}_{j}_{k}", (cell_x - 0.08, 0.01, 0.012), (cx, cy - 0.08 + k * 0.07, z0 + 0.13), steel)
+        cyl(col, f"aud_{prefix}_hdr", 0.02, sy, (x - sx / 2 - 0.08, y, z0 + 0.08), galv, axis="Y", segs=7)
+        pipe(col, f"aud_{prefix}_tie", (x, y + sy / 2, z0 + 0.1), (x, rack_y - 0.5, 1.25), 0.018, galv, segs=6)
+
+    # Vessel saddles, ladder, and a pipe loop back to the rack.
+    for sy in (-0.7, 0.0, 0.7):
+        cyl(col, f"aud_vn{sy}", 0.03, 0.22, (3.19, -0.24 + sy, PAD_H + 0.88), grey, segs=8)
+    pipe(col, "aud_vloop", (3.5, -1.05, PAD_H + 0.62), (3.5, 0.7, PAD_H + 0.62), 0.018, galv, segs=7)
+    pipe(col, "aud_vrack", (3.5, 0.7, PAD_H + 0.62), (3.5, rack_y - 0.45, 1.28), 0.018, galv, segs=6)
+    valve(col, "aud_vvl", 3.5, -0.2, PAD_H + 0.7, yellow)
+    box(col, "aud_vlad", (0.035, 0.07, 0.85), (3.52, -0.24, PAD_H + 0.15), steel)
 
 
 def light_mast(col, prefix, x, y, h=2.1):
@@ -561,8 +656,9 @@ def build():
     # Main pipe rack spine, slightly north of pad centre.
     rack_y = 1.31
     pipes = (
-        (0.042, galv), (0.036, galv), (0.032, grey), (0.038, galv), (0.028, red),
-        (0.034, galv), (0.03, grey), (0.026, galv), (0.024, red), (0.03, galv),
+        (0.048, galv), (0.042, galv), (0.038, grey), (0.044, galv), (0.034, red),
+        (0.040, galv), (0.036, grey), (0.032, galv), (0.030, red), (0.036, galv),
+        (0.028, galv), (0.026, grey),
     )
     rack_bay(col, "rack_main", -4.7, rack_y, 1.15, 9.3, 0.85, pipes, axis="X")
     stairs(col, "rack_st1", -2.2, rack_y - 0.7, PAD_H, 1.15, yellow)
@@ -589,8 +685,9 @@ def build():
     h_vessel(col, 3.19, -0.24)
 
     # Two tall columns just south of the rack: lattice west, plain taller east.
-    column_lattice(col, -0.31, -0.13, 3.25)
-    column_plain(col, 0.30, -0.13, 3.75)
+    # Columns stay above the rack and below the flare, matching the south oblique.
+    column_lattice(col, -0.31, -0.13, 2.45)
+    column_plain(col, 0.30, -0.13, 2.85)
 
     # Three blue skids east of the long cooler bank and west of the vessel.
     for i, x in enumerate((1.85, 2.25, 2.65)):
@@ -678,9 +775,9 @@ def build():
     box(col, "flare_wall_w", (0.12, 1.9, 0.62), (fx - 1.45, fy, 0.1), wallc)
     box(col, "flare_wall_e", (0.12, 1.9, 0.62), (fx + 1.45, fy, 0.1), wallc)
     box(col, "flare_floor", (2.7, 1.6, 0.06), (fx, fy, 0.08), concrete)
-    cyl(col, "flare_stack", 0.09, 3.35, (fx, fy, 0.1 + 1.675), grey, segs=12)
-    box(col, "flare_ladder", (0.04, 0.1, 3.05), (fx + 0.12, fy, 0.2), steel)
-    for i in range(4):
+    cyl(col, "flare_stack", 0.09, 4.15, (fx, fy, 0.1 + 2.075), grey, segs=12)
+    box(col, "flare_ladder", (0.04, 0.1, 3.85), (fx + 0.12, fy, 0.2), steel)
+    for i in range(5):
         cyl(col, f"flare_pf{i}", 0.16, 0.03, (fx, fy, 0.85 + i * 0.7), yellow, segs=10)
     for i, x in enumerate((fx - 0.8, fx, fx + 0.8)):
         box(col, f"flare_tr{i}", (0.06, 0.06, 0.4), (x, fy + 0.55, 0.1), steel)
@@ -694,9 +791,9 @@ def build():
     box(col, "vent_wall_w", (0.1, 1.9, 0.55), (vx - 1.05, vy, 0.05), wallc)
     box(col, "vent_wall_e", (0.1, 1.9, 0.55), (vx + 1.05, vy, 0.05), wallc)
     box(col, "vent_floor", (1.9, 1.6, 0.05), (vx, vy, 0.05), concrete)
-    cyl(col, "vent_stack", 0.12, 2.7, (vx, vy, 0.08 + 1.35), grey, segs=14)
-    sphere(col, "vent_top", 0.12, (vx, vy, 0.08 + 2.7), grey, segs=12)
-    box(col, "vent_ladder", (0.04, 0.08, 2.45), (vx + 0.16, vy, 0.1), steel)
+    cyl(col, "vent_stack", 0.12, 2.15, (vx, vy, 0.08 + 1.075), grey, segs=14)
+    sphere(col, "vent_top", 0.12, (vx, vy, 0.08 + 2.15), grey, segs=12)
+    box(col, "vent_ladder", (0.04, 0.08, 1.95), (vx + 0.16, vy, 0.1), steel)
     cyl(col, "vent_corr", 0.04, 2.0, (vx + 1.6, vy + 1.3, 0.22), galv, axis="X", segs=8)
 
     add_zoom_density(col)
@@ -723,15 +820,15 @@ def build():
         mast_lights.append(box(col, f"ml{i}", (0.12, 0.08, 0.05), (x, y, PAD_H + 2.12), emit_white))
         sodium.append(box(col, f"sl{i}", (0.1, 0.06, 0.04), (x, y, PAD_H + 2.05), emit_sodium))
     aviation = [
-        sphere(col, "av0", 0.04, (0.85, -0.35, PAD_H + 3.85), emit_red, segs=8),
-        sphere(col, "av1", 0.04, (fx, fy, 3.5), emit_red, segs=8),
+        sphere(col, "av0", 0.04, (0.85, -0.35, PAD_H + 2.95), emit_red, segs=8),
+        sphere(col, "av1", 0.04, (fx, fy, 4.3), emit_red, segs=8),
     ]
 
-    core = cone(col, "Flame_Core", 0.16, 0.02, 0.7, (fx, fy, 3.5 + 0.35), emit_core, segs=10)
-    tip = cone(col, "Flame_Tip", 0.09, 0.01, 0.45, (fx, fy, 3.95 + 0.22), emit_tip, segs=10)
+    core = cone(col, "Flame_Core", 0.16, 0.02, 0.7, (fx, fy, 4.3 + 0.35), emit_core, segs=10)
+    tip = cone(col, "Flame_Tip", 0.09, 0.01, 0.45, (fx, fy, 4.75 + 0.22), emit_tip, segs=10)
     set_origin_bottom(core)
     set_origin_bottom(tip)
-    pilot = sphere(col, "Pilot", 0.035, (fx + 0.12, fy, 3.42), emit_pilot, segs=8)
+    pilot = sphere(col, "Pilot", 0.035, (fx + 0.12, fy, 4.22), emit_pilot, segs=8)
 
     def join_named(name, objects, material):
         objects = [o for o in objects if o is not None]
