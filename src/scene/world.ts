@@ -60,11 +60,11 @@ export const AG25_FOOTPRINT_WORLD = toWorldList(AG25_FOOTPRINT);
 export const FACILITY_MODEL_SCALE = 0.3;
 
 /** Model extents (x, height, z) in world units after FACILITY_MODEL_SCALE. Used for hit boxes and camera occluders. */
-export const CPF_MODEL_SIZE: readonly [number, number, number] = [15.5 * FACILITY_MODEL_SCALE, 7.3 * FACILITY_MODEL_SCALE, 12.7 * FACILITY_MODEL_SCALE];
-export const AG25_MODEL_SIZE: readonly [number, number, number] = [8.7 * FACILITY_MODEL_SCALE, 4.3 * FACILITY_MODEL_SCALE, 8.5 * FACILITY_MODEL_SCALE];
+export const CPF_MODEL_SIZE: readonly [number, number, number] = [14.2 * FACILITY_MODEL_SCALE, 6.1 * FACILITY_MODEL_SCALE, 11.4 * FACILITY_MODEL_SCALE];
+export const AG25_MODEL_SIZE: readonly [number, number, number] = [8.3 * FACILITY_MODEL_SCALE, 7.4 * FACILITY_MODEL_SCALE, 8.4 * FACILITY_MODEL_SCALE];
 
-/** CPF-1 flare stack, south-west corner of the CPF-1 model (model space -6.4, 4.6). */
-export const CPF_FLARE_WORLD: Vec2 = [CPF_WORLD[0] - 6.4 * FACILITY_MODEL_SCALE, CPF_WORLD[1] + 4.6 * FACILITY_MODEL_SCALE];
+/** CPF-1 flare stack at the far end of the central road (model space 0.15, 4.85). */
+export const CPF_FLARE_WORLD: Vec2 = [CPF_WORLD[0] + 0.15 * FACILITY_MODEL_SCALE, CPF_WORLD[1] + 4.85 * FACILITY_MODEL_SCALE];
 
 /** Gas line CPF-1 to AG-25: out of the south-west of CPF-1, then straight into AG-25. */
 export const GAS_LINE_WORLD: Vec2[] = [

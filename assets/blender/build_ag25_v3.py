@@ -14,6 +14,10 @@ import os
 import sys
 from mathutils import Vector
 
+_argv = sys.argv[sys.argv.index("--") + 1 :] if "--" in sys.argv else []
+sys.path.insert(0, os.path.join(os.path.abspath(_argv[0] if _argv else os.getcwd()), "assets", "blender"))
+import plant_style as STYLE
+
 argv = sys.argv[sys.argv.index("--") + 1 :] if "--" in sys.argv else []
 ROOT = os.path.abspath(argv[0] if argv else os.getcwd())
 RAW = os.path.abspath(argv[1] if len(argv) > 1 else os.path.join(ROOT, "public", "models"))
@@ -56,10 +60,11 @@ def concrete_webp():
     rng = np.random.default_rng(25)
     noise = rng.random((n, n))
     base = np.zeros((n, n, 4), np.float32)
-    tone = 0.38 + 0.07 * noise
-    base[..., 0] = tone * 0.95
-    base[..., 1] = tone * 0.90
-    base[..., 2] = tone * 0.82
+    # Match the v2 concrete #77736b, with only a light grain so the pad stays the shared floor colour.
+    tone = 0.42 + 0.04 * noise
+    base[..., 0] = tone * 0.98
+    base[..., 1] = tone * 0.94
+    base[..., 2] = tone * 0.88
     base[..., 3] = 1.0
     img = bpy.data.images.new("ag25_concrete", n, n, alpha=True)
     img.pixels = base.reshape(-1).tolist()
@@ -512,7 +517,7 @@ def add_audit_density(col):
 
     # Extra rack tiers so the spine reads as a multi-pipe band from above.
     for tier, z in enumerate((1.22, 1.34, 1.46, 1.58, 1.70, 1.82)):
-        for k, off in enumerate((-0.42, -0.30, -0.18, -0.06, 0.06, 0.18, 0.30, 0.42)):
+        for k, off in enumerate((-0.22, -0.16, -0.10, -0.04, 0.04, 0.10, 0.16, 0.22)):
             cyl(
                 col,
                 f"aud_rack{tier}_{k}",
@@ -524,15 +529,15 @@ def add_audit_density(col):
                 segs=8,
             )
     for i, x in enumerate((-4.5, -3.6, -2.7, -1.8, -0.9, 0.0, 0.9, 1.8, 2.7, 3.6, 4.5)):
-        box(col, f"aud_beam{i}", (0.06, 0.92, 0.05), (x, rack_y, 1.16), steel)
-        box(col, f"aud_beam2{i}", (0.05, 0.92, 0.04), (x, rack_y, 1.52), steel)
+        box(col, f"aud_beam{i}", (0.05, 0.50, 0.04), (x, rack_y, 1.16), steel)
+        box(col, f"aud_beam2{i}", (0.04, 0.50, 0.035), (x, rack_y, 1.52), steel)
         for s in (-1, 1):
             box(col, f"aud_hanger{i}{s}", (0.03, 0.03, 0.42), (x, rack_y + s * 0.4, 1.16), steel)
 
     # Crossovers and stair landings along the rack.
     for i, x in enumerate((-3.9, -2.6, -1.2, 0.3, 1.8, 3.3)):
-        box(col, f"aud_xing{i}", (0.28, 1.15, 0.035), (x, rack_y, 1.86), yellow)
-        box(col, f"aud_xrail{i}", (0.28, 0.03, 0.03), (x, rack_y - 0.55, 2.02), yellow)
+        box(col, f"aud_xing{i}", (0.22, 0.62, 0.03), (x, rack_y, 1.86), yellow)
+        box(col, f"aud_xrail{i}", (0.22, 0.03, 0.03), (x, rack_y - 0.32, 2.02), yellow)
         stairs(col, f"aud_st{i}", x + 0.22, rack_y - 0.78, PAD_H, 1.15, yellow)
 
     # Process trains: denser verticals, red headers, and grating.
@@ -616,22 +621,22 @@ def build():
     root = bpy.data.objects.new("ag25", None)
     col.objects.link(root)
 
-    concrete = mat("Concrete", "#6e6a62", 0.88, 0.0)
+    concrete = mat("Concrete", STYLE.CONCRETE, STYLE.CONCRETE_ROUGH, 0.0)
     apply_concrete_map(concrete)
-    asphalt = mat("Asphalt", "#1b1d20", 0.86, 0.0)
-    sand = mat("Sand", "#8d7b62", 0.92, 0.0)
-    berm = mat("Berm", "#9a8f7c", 0.9, 0.0)
-    wallc = mat("WallConc", "#b7b1a6", 0.86, 0.0)
-    red = mat("PipeRed", "#a33a32", 0.45, 0.2)
-    gravel = mat("Gravel", "#d8c7a4", 0.88, 0.0)
+    asphalt = mat("Asphalt", STYLE.ASPHALT, STYLE.ASPHALT_ROUGH, 0.0)
+    sand = mat("Sand", STYLE.CONCRETE, STYLE.CONCRETE_ROUGH, 0.0)
+    berm = mat("Berm", STYLE.BERM, STYLE.BERM_ROUGH, 0.0)
+    wallc = mat("WallConc", STYLE.WALL, STYLE.WALL_ROUGH, 0.0)
+    red = mat("PipeRed", STYLE.PIPE_RED, 0.45, 0.2)
+    gravel = mat("Gravel", STYLE.GRAVEL, 0.88, 0.0)
     lawn = mat("Lawn", "#4f7a45", 0.85, 0.0)
-    white = mat("RoofWhite", "#e6e8ea", 0.42, 0.08)
-    cabin = mat("Cabin", "#dfe3e6", 0.5, 0.05)
-    galv = mat("Galv", "#b7bec4", 0.38, 0.85)
-    yellow = mat("RailYellow", "#d4a017", 0.45, 0.15)
-    grey = mat("PaintGrey", "#9aa1a6", 0.48, 0.25)
-    steel = mat("SteelDark", "#4b5157", 0.5, 0.55)
-    blue = mat("EquipBlue", "#1f4f86", 0.4, 0.3)
+    white = mat("RoofWhite", STYLE.PAINT_WHITE, STYLE.PAINT_WHITE_ROUGH, 0.08)
+    cabin = mat("Cabin", STYLE.CABIN, 0.5, 0.05)
+    galv = mat("Galv", STYLE.GALV, STYLE.GALV_ROUGH, 0.85)
+    yellow = mat("RailYellow", STYLE.PAINT_YELLOW, STYLE.PAINT_YELLOW_ROUGH, 0.15)
+    grey = mat("PaintGrey", STYLE.PAINT_GREY, STYLE.PAINT_GREY_ROUGH, 0.25)
+    steel = mat("SteelDark", STYLE.STEEL_DARK, STYLE.STEEL_DARK_ROUGH, 0.55)
+    blue = mat("EquipBlue", STYLE.EQUIP_BLUE, 0.4, 0.3)
 
     # No oversized sand slab: the terrain and the yellow site outline stay visible around the berms.
 
@@ -659,13 +664,13 @@ def build():
         (0.040, galv), (0.036, grey), (0.032, galv), (0.030, red), (0.036, galv),
         (0.028, galv), (0.026, grey),
     )
-    rack_bay(col, "rack_main", -4.7, rack_y, 1.15, 9.3, 0.85, pipes, axis="X")
+    rack_bay(col, "rack_main", -4.7, rack_y, STYLE.RACK_Z, 9.3, STYLE.RACK_W, pipes, axis="X")
     stairs(col, "rack_st1", -2.2, rack_y - 0.7, PAD_H, 1.15, yellow)
     stairs(col, "rack_st2", 1.4, rack_y - 0.7, PAD_H, 1.15, yellow)
 
     # West branch: south along the west edge, then east, then out across the south road.
-    rack_bay(col, "rack_br_w", -4.7, -3.15, 1.05, 4.46, 0.7, pipes[:6], axis="Y")
-    rack_bay(col, "rack_br_s", -4.7, -3.15, 1.05, 2.4, 0.7, pipes[:6], axis="X")
+    rack_bay(col, "rack_br_w", -4.7, -3.15, STYLE.RACK_Z - 0.06, 4.46, 0.46, pipes[:6], axis="Y")
+    rack_bay(col, "rack_br_s", -4.7, -3.15, STYLE.RACK_Z - 0.06, 2.4, 0.46, pipes[:6], axis="X")
     cyl(col, "rack_exit", 0.06, 1.6, (-2.3, -PAD_W / 2 - 0.55, 0.28), galv, axis="Y", segs=8)
 
     # Three white roofed units, north of the rack, west half.
@@ -685,8 +690,8 @@ def build():
 
     # Two tall columns just south of the rack: lattice west, plain taller east.
     # Columns stay above the rack and below the flare, matching the south oblique.
-    column_lattice(col, -0.31, -0.13, 2.45)
-    column_plain(col, 0.30, -0.13, 2.85)
+    column_lattice(col, -0.31, -0.13, STYLE.COLUMN_H)
+    column_plain(col, 0.30, -0.13, STYLE.COLUMN_H_TALL)
 
     # Three blue skids east of the long cooler bank and west of the vessel.
     for i, x in enumerate((1.85, 2.25, 2.65)):
@@ -739,7 +744,7 @@ def build():
     shed(col, "shed4", 0.2, -3.05, 0.36, 0.28)
 
     # Pipe bridge north to the building compound.
-    rack_bay(col, "bridge", -1.70, PAD_W / 2 + 0.15, 1.2, 2.5, 0.7, pipes[:5], axis="Y")
+    rack_bay(col, "bridge", -1.70, PAD_W / 2 + 0.15, STYLE.RACK_Z, 2.5, 0.46, pipes[:5], axis="Y")
     stairs(col, "br_st1", -1.15, PAD_W / 2 + 0.7, PAD_H, 1.2, yellow)
     stairs(col, "br_st2", -1.15, PAD_W / 2 + 1.7, PAD_H, 1.2, yellow)
     box(col, "bridge_red", (0.35, 0.2, 0.25), (-1.70, PAD_W / 2 + 0.2, 1.15), red)
@@ -774,7 +779,7 @@ def build():
     box(col, "flare_wall_w", (0.12, 1.9, 0.62), (fx - 1.45, fy, 0.1), wallc)
     box(col, "flare_wall_e", (0.12, 1.9, 0.62), (fx + 1.45, fy, 0.1), wallc)
     box(col, "flare_floor", (2.7, 1.6, 0.06), (fx, fy, 0.08), concrete)
-    cyl(col, "flare_stack", 0.09, 4.15, (fx, fy, 0.1 + 2.075), grey, segs=12)
+    cyl(col, "flare_stack", 0.08, STYLE.FLARE_H_AG, (fx, fy, 0.1 + STYLE.FLARE_H_AG / 2), grey, segs=12)
     box(col, "flare_ladder", (0.04, 0.1, 3.85), (fx + 0.12, fy, 0.2), steel)
     for i in range(5):
         cyl(col, f"flare_pf{i}", 0.16, 0.03, (fx, fy, 0.85 + i * 0.7), yellow, segs=10)
@@ -802,13 +807,13 @@ def build():
         light_mast(col, f"mast{i}", x, y)
 
     # Emissive nodes. Pivots for flames sit at the flame base.
-    emit_warm = mat("Emit_Warm", "#ffd2a0", 0.4, 0.0, emit="#ffd2a0", emit_str=3.0)
-    emit_white = mat("Emit_White", "#e6f2ff", 0.4, 0.0, emit="#e6f2ff", emit_str=3.0)
-    emit_sodium = mat("Emit_Sodium", "#ffae52", 0.4, 0.0, emit="#ffae52", emit_str=3.5)
-    emit_red = mat("Emit_Red", "#ff3333", 0.4, 0.0, emit="#ff3333", emit_str=5.0)
-    emit_core = mat("Emit_FlameCore", "#ff7a1a", 0.4, 0.0, emit="#ff7a1a", emit_str=6.0, alpha=0.9)
-    emit_tip = mat("Emit_FlameTip", "#ffe2a0", 0.4, 0.0, emit="#ffe2a0", emit_str=8.0, alpha=0.9)
-    emit_pilot = mat("Emit_Pilot", "#ff8a3a", 0.4, 0.0, emit="#ff8a3a", emit_str=5.0)
+    emit_warm = mat("Emit_Warm", STYLE.EMIT["warm"][0], 0.4, 0.0, emit=STYLE.EMIT["warm"][0], emit_str=STYLE.EMIT["warm"][1])
+    emit_white = mat("Emit_White", STYLE.EMIT["white"][0], 0.4, 0.0, emit=STYLE.EMIT["white"][0], emit_str=STYLE.EMIT["white"][1])
+    emit_sodium = mat("Emit_Sodium", STYLE.EMIT["sodium"][0], 0.4, 0.0, emit=STYLE.EMIT["sodium"][0], emit_str=STYLE.EMIT["sodium"][1])
+    emit_red = mat("Emit_Red", STYLE.EMIT["red"][0], 0.4, 0.0, emit=STYLE.EMIT["red"][0], emit_str=STYLE.EMIT["red"][1])
+    emit_core = mat("Emit_FlameCore", STYLE.EMIT["flame_core"][0], 0.4, 0.0, emit=STYLE.EMIT["flame_core"][0], emit_str=STYLE.EMIT["flame_core"][1], alpha=STYLE.EMIT["flame_core"][2])
+    emit_tip = mat("Emit_FlameTip", STYLE.EMIT["flame_tip"][0], 0.4, 0.0, emit=STYLE.EMIT["flame_tip"][0], emit_str=STYLE.EMIT["flame_tip"][1], alpha=STYLE.EMIT["flame_tip"][2])
+    emit_pilot = mat("Emit_Pilot", STYLE.EMIT["pilot"][0], 0.4, 0.0, emit=STYLE.EMIT["pilot"][0], emit_str=STYLE.EMIT["pilot"][1])
 
     gas = []
     for i, x in enumerate((-4.70, -3.85, -2.97, -1.43, -0.48, 0.59)):
@@ -820,14 +825,15 @@ def build():
         sodium.append(box(col, f"sl{i}", (0.1, 0.06, 0.04), (x, y, PAD_H + 2.05), emit_sodium))
     aviation = [
         sphere(col, "av0", 0.04, (0.85, -0.35, PAD_H + 2.95), emit_red, segs=8),
-        sphere(col, "av1", 0.04, (fx, fy, 4.3), emit_red, segs=8),
+        sphere(col, "av1", 0.04, (fx, fy, 0.1 + STYLE.FLARE_H_AG), emit_red, segs=8),
     ]
 
-    core = cone(col, "Flame_Core", 0.16, 0.02, 0.7, (fx, fy, 4.3 + 0.35), emit_core, segs=10)
-    tip = cone(col, "Flame_Tip", 0.09, 0.01, 0.45, (fx, fy, 4.75 + 0.22), emit_tip, segs=10)
+    flame_base = 0.1 + STYLE.FLARE_H_AG
+    core = cone(col, "Flame_Core", STYLE.FLAME_CORE_R, 0.02, STYLE.FLAME_CORE_H, (fx, fy, flame_base + STYLE.FLAME_CORE_H / 2), emit_core, segs=10)
+    tip = cone(col, "Flame_Tip", STYLE.FLAME_TIP_R, 0.01, STYLE.FLAME_TIP_H, (fx, fy, flame_base + STYLE.FLAME_CORE_H * 0.45 + STYLE.FLAME_TIP_H / 2), emit_tip, segs=10)
     set_origin_bottom(core)
     set_origin_bottom(tip)
-    pilot = sphere(col, "Pilot", 0.035, (fx + 0.12, fy, 4.22), emit_pilot, segs=8)
+    pilot = sphere(col, "Pilot", 0.03, (fx + 0.12, fy, 0.1 + STYLE.FLARE_H_AG - 0.08), emit_pilot, segs=8)
 
     def join_named(name, objects, material):
         objects = [o for o in objects if o is not None]
@@ -914,6 +920,7 @@ def build():
     # inside the old clearance so the well stays outside the model box.
     depth = max(ys) - min(ys)
     width = max(xs) - min(xs)
+    # Fit the footprint so RT-36 stays clear. Keep heights, so AG-25 is not dwarfed.
     fit = min(1.0, 8.4 / depth, 12.2 / width)
     if fit < 0.999:
         for o in col.objects:
@@ -922,14 +929,11 @@ def build():
             for v in o.data.vertices:
                 v.co.x *= fit
                 v.co.y *= fit
-                v.co.z *= fit
             o.data.update()
             o.location.x *= fit
             o.location.y *= fit
-            o.location.z *= fit
         xs = [x * fit for x in xs]
         ys = [y * fit for y in ys]
-        zs = [z * fit for z in zs]
 
     return col, dict(
         size=(max(xs) - min(xs), max(zs) - min(zs), max(ys) - min(ys)),

@@ -102,7 +102,22 @@ function insidePlant(x: number, z: number, boxes: PlantBox[]) {
   return boxes.some((b) => Math.abs(x - b.cx) < b.hx && Math.abs(z - b.cz) < b.hz);
 }
 
-/** Focus views only: resample and stop field lines at the plant edge so they do not cover the model. */
+function edgePoint(a: [number, number, number], b: [number, number, number], boxes: PlantBox[]): [number, number, number] {
+  // Walk from the outside point toward the inside point and stop on the plant edge.
+  let lo = 0;
+  let hi = 1;
+  for (let i = 0; i < 14; i++) {
+    const mid = (lo + hi) / 2;
+    const x = a[0] + (b[0] - a[0]) * mid;
+    const z = a[2] + (b[2] - a[2]) * mid;
+    if (insidePlant(x, z, boxes)) hi = mid;
+    else lo = mid;
+  }
+  const t = lo;
+  return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+}
+
+/** Resample and stop field lines on the plant edge so they meet the pad and never cross it. */
 function clipRuns(points: Array<[number, number, number]>, boxes: PlantBox[]) {
   if (!boxes.length) return points.length >= 2 ? [points] : [];
   const dense: Array<[number, number, number]> = [];
@@ -119,14 +134,40 @@ function clipRuns(points: Array<[number, number, number]>, boxes: PlantBox[]) {
   if (points.length) dense.push(points[points.length - 1]);
   const runs: Array<Array<[number, number, number]>> = [];
   let cur: Array<[number, number, number]> = [];
+  let prev: [number, number, number] | null = null;
   for (const p of dense) {
-    if (!insidePlant(p[0], p[2], boxes)) cur.push(p);
-    else {
+    const inside = insidePlant(p[0], p[2], boxes);
+    if (!inside) {
+      if (prev && insidePlant(prev[0], prev[2], boxes)) cur.push(edgePoint(p, prev, boxes));
+      cur.push(p);
+    } else if (cur.length) {
+      if (prev && !insidePlant(prev[0], prev[2], boxes)) cur.push(edgePoint(prev, p, boxes));
       if (cur.length >= 2) runs.push(cur);
       cur = [];
     }
+    prev = p;
   }
   if (cur.length >= 2) runs.push(cur);
+  // Drop each plant-edge end onto the ground so the pipe meets the pad instead of stopping in the air.
+  for (const run of runs) {
+    for (const idx of [0, run.length - 1]) {
+      const p = run[idx];
+      const box = boxes.find((b) => Math.abs(p[0] - b.cx) < b.hx + 0.45 && Math.abs(p[2] - b.cz) < b.hz + 0.45);
+      if (!box) continue;
+      // Pull the end onto the pad edge and down to the ground so it meets the plant.
+      const dx = p[0] - box.cx;
+      const dz = p[2] - box.cz;
+      const sx = Math.abs(dx) / box.hx;
+      const sz = Math.abs(dz) / box.hz;
+      let x = p[0];
+      let z = p[2];
+      if (sx > sz) x = box.cx + Math.sign(dx || 1) * box.hx;
+      else z = box.cz + Math.sign(dz || 1) * box.hz;
+      run[idx] = [x, 0.06, z];
+      const prevIdx = idx === 0 ? 1 : run.length - 2;
+      if (run[prevIdx]) run[prevIdx] = [run[prevIdx][0], Math.min(run[prevIdx][1], 0.1), run[prevIdx][2]];
+    }
+  }
   return runs;
 }
 
@@ -142,12 +183,10 @@ export function FlowLines({ quality }: { quality: QualityProfile }) {
       seed = (seed * 9301 + 49297) % 233280;
       return seed / 233280;
     };
-    const boxes: PlantBox[] = focusPlants
-      ? [
-          { cx: CPF_WORLD[0], cz: CPF_WORLD[1], hx: CPF_MODEL_SIZE[0] / 2 + 0.9, hz: CPF_MODEL_SIZE[2] / 2 + 0.9 },
-          { cx: AG25_WORLD[0], cz: AG25_WORLD[1], hx: AG25_MODEL_SIZE[0] / 2 + 0.9, hz: AG25_MODEL_SIZE[2] / 2 + 0.9 },
-        ]
-      : [];
+    const boxes: PlantBox[] = [
+      { cx: CPF_WORLD[0], cz: CPF_WORLD[1], hx: CPF_MODEL_SIZE[0] / 2, hz: CPF_MODEL_SIZE[2] / 2 },
+      { cx: AG25_WORLD[0], cz: AG25_WORLD[1], hx: AG25_MODEL_SIZE[0] / 2 + 0.85, hz: AG25_MODEL_SIZE[2] / 2 + 0.85 },
+    ];
     const lines: Line[] = [];
     const addLine = (points: Array<[number, number, number]>, spec: Omit<Line, 'curve' | 'len'>) => {
       for (const run of clipRuns(points, boxes)) {

@@ -3,7 +3,7 @@
 Generator: `assets/blender/build_cpf1_v3.py`
 Output: `public/models/cpf1.glb`
 
-The drone video has no true overhead and no GPS. The 02:15 high oblique is the layout master. Model space keeps the drop-in size (about 15.6 x 12.6 file units) and the existing flare inspect point at model `(-6.4, 4.6)`. Compass directions in the footage are unknown; positions are relative to the 02:15 frame (camp and entrance in the foreground, process and flare beyond).
+The drone video has no true overhead and no GPS. The 02:15 high oblique is the layout master. Shared style and scale live in `assets/blender/plant_style.py`, measured from `build_models_v2.py`. The pad is the v2 concrete `#77736b`. Model size is about 14.2 x 11.3 file units. The flare sits at the far end of the central road; the inspect point in `src/scene/world.ts` is model `(0.15, 4.85)`. Compass directions in the footage are unknown; positions follow the 02:15 frame: camp in the foreground, central road to the flare, main tank farm and ponds on the left, second tank pair and small vessel rows on the right.
 
 Night theme, emissive node names, +Y up, origin at base centre, meshopt and WebP stay the same as the current GLB.
 
@@ -40,8 +40,8 @@ Source: CPF1-elements.md Confidence table, Model treatment column.
 
 | Element | Planned treatment | What was built | Status | Reason |
 |---|---|---|---|---|
-| Site outline | Approximate, use plot plan if available | Separate plots for camp, tank farm, process, vessels, construction and flare pit, with sand and roads between them, inside the existing dashboard footprint | Approximated | No plot plan or true overhead. Outer boundary is hidden by haze, so the continuous outer wall is left off. |
-| Flare stack and pit | Build as seen | Dark riser, shorter lattice support, platform, flame, feeder pipes, walled and fenced pit on the inspect point, with open sand toward the process plots | Done | High-confidence crops 11 and 12. The pit stays on the inspect point fixed in `src/scene/world.ts`. Process, tanks and the pond were moved away so the pit reads as its own plot. |
+| Site outline | Approximate, use plot plan if available | One v2 concrete pad with camp, tank farm, process, vessels, construction and flare pit arranged from the 02:15 master | Approximated | No plot plan or true overhead. Outer boundary is hidden by haze, so the continuous outer wall is left off. |
+| Flare stack and pit | Build as seen | Dark riser, shorter lattice support, platform, smaller flame, feeder pipes, walled and fenced pit at the far end of the central road | Done | Crops 11 and 12. The inspect point in `src/scene/world.ts` was moved to the flare at the end of the road. |
 | Main tank farm | Build as seen | Three yellow tanks in separate bunds: smaller conical roof, two larger shallow dome roofs, stairs and railings | Done | Crops 01 and 02. The dashboard CPF-1 view shows all three tanks and their bunds. |
 | Second tank group | Build as seen, size approximate | Two yellow tanks with conical roofs and side ladders, on their own plot | Done | Crop 03 shows conical roofs, not shallow domes. Exact diameter and height are unknown, so size stays approximate. |
 | Small yellow vessels | Build two rows, rear row approximate | Front row of 6 and rear row of 6 | Approximated | Front count is clear. Rear row is about 6; overlap hides the exact count. |

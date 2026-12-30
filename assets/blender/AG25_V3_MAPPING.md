@@ -2,7 +2,7 @@
 
 Generator: `assets/blender/build_ag25_v3.py` (AG-25 only). v2 scripts and `cpf1.glb` are unchanged.
 
-Layout master: drone overhead `DJI_20261221062945_0011_W`. Stored overhead top points roughly northwest; building compound is north of the process compound and the flare pit is south. Model frame: Blender +X east, +Y north, +Z up; glTF export is +Y up. File units match the existing drop-in (scene scale 0.3). The laid-out site is then scaled uniformly, including height, to about 8.3 by 8.4 file units so RT-36 stays outside the AG-25 model box and the columns keep the proportions seen in the oblique photos. The process pad stays close to 1.5:1.
+Layout master: drone overhead `DJI_20261221062945_0011_W`. Stored overhead top points roughly northwest; building compound is north of the process compound and the flare pit is south. Model frame: Blender +X east, +Y north, +Z up; glTF export is +Y up. File units match the existing drop-in (scene scale 0.3). The footprint is scaled in X and Y only, to about 8.3 by 8.4 file units, so RT-36 stays outside the AG-25 model box. Heights stay at the shared v2 scale in `assets/blender/plant_style.py`, so the columns and flare are not dwarfed. The pad uses the v2 concrete `#77736b`. The main rack width is 0.52, close to the v2 rack. The process pad stays close to 1.5:1.
 
 Confidence treatments follow `AG25-elements.md`. Counts stay at what the notes confirm.
 
@@ -42,12 +42,12 @@ Confidence treatments follow `AG25-elements.md`. Counts stay at what the notes c
 | U-turn access road | Build as seen | Oval asphalt loop and gravel island on the north edge, above the berm | Done | Loop is visible in the overhead |
 | Building compound | Approximate | North rectangle, round lawn, white flat roofs, cabin row, wall | Approximated | No straight overhead; building count is not exact |
 | Pipe bridge | Build as seen | Elevated trestle west of pad centre, yellow crossover stairs | Done | Route and stairs match the obliques |
-| Main pipe rack | Build as seen, pipe count approximate | Multi-tier pipe spine, trestle supports, shoes, hangers, yellow rails, stairs, crossovers, and elbowed branches with valves to both sides | Done | Pipe count stays approximate |
+| Main pipe rack | Build as seen, pipe count approximate | Slimmer multi-tier pipe spine, width 0.52, trestle supports, shoes, hangers, yellow rails, stairs, crossovers, and elbowed branches with valves to both sides | Done | Pipe count stays approximate. Rack width follows the shared v2 scale. |
 | Pipe rack branch | Build as seen | West 90 degree turn, south run, second turn, exit across the south road | Done | Path matches the overhead |
 | Three white roofed units | Build as seen | Three ribbed white roofs with connected piping, north-west of the rack | Done | Count, spacing and ribbed roofs match |
 | Fin fan cooler banks | Build as seen, bays approximate | 4 by 6 bank and elevated 4 by 8 bank, individual bays, legs and headers | Done | Bay counts stay approximate |
 | Horizontal vessels | Build one, leave others out | One grey vessel on saddles with nozzles, a ladder, a pipe loop, and piping back to the rack | Done | Only one large vessel is clearly separated |
-| Tall columns | Build two as seen | Plain column with ring platforms, taller; second column in a braced lattice frame. Both stay above the rack and below the flare, matching the south oblique | Done | No third column is clear |
+| Tall columns | Build two as seen | Plain column height 4.2 and lattice column height 3.6, matching the shared v2 column scale. Both stay above the rack and below the flare | Done | No third column is clear. Heights are relative, not surveyed. |
 | Blue equipment row | Build as seen | Three blue skids with piping and platforms | Done | Count and row match the zoom crop |
 | Top process modules | Build as seen | Three trains with vertical vessels, red manifolds, decks, stairs, valves, and headers tying them to the rack | Done | Internal detail is simplified |
 | Lower left rows | Approximate | Blue skid, six-cylinder bank, two yellow skids | Approximated | Cylinder count is uncertain; trailer left out |
