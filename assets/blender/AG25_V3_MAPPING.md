@@ -42,14 +42,14 @@ Confidence treatments follow `AG25-elements.md`. Counts stay at what the notes c
 | U-turn access road | Build as seen | Oval asphalt loop and gravel island on the north edge, above the berm | Done | Loop is visible in the overhead |
 | Building compound | Approximate | North rectangle, round lawn, white flat roofs, cabin row, wall | Approximated | No straight overhead; building count is not exact |
 | Pipe bridge | Build as seen | Elevated trestle west of pad centre, yellow crossover stairs | Done | Route and stairs match the obliques |
-| Main pipe rack | Build as seen, pipe count approximate | Two-tier pipe spine, trestle supports, yellow rails, stairs, crossovers, and branch pipes to both sides | Done | Pipe count stays approximate |
+| Main pipe rack | Build as seen, pipe count approximate | Three-tier pipe spine, trestle supports, shoes, yellow rails, stairs, crossovers, and elbowed branches with valves to both sides | Done | Pipe count stays approximate |
 | Pipe rack branch | Build as seen | West 90 degree turn, south run, second turn, exit across the south road | Done | Path matches the overhead |
 | Three white roofed units | Build as seen | Three ribbed white roofs with connected piping, north-west of the rack | Done | Count, spacing and ribbed roofs match |
 | Fin fan cooler banks | Build as seen, bays approximate | 4 by 6 bank and elevated 4 by 8 bank, individual bays, legs and headers | Done | Bay counts stay approximate |
-| Horizontal vessels | Build one, leave others out | One grey vessel on saddles with nozzles and piping, east of the blue skids | Done | Only one large vessel is clearly separated |
+| Horizontal vessels | Build one, leave others out | One grey vessel on saddles with nozzles, a ladder, a pipe loop, and piping back to the rack | Done | Only one large vessel is clearly separated |
 | Tall columns | Build two as seen | Plain column with ring platforms, taller; second column in a braced lattice frame. Heights scaled with the compacted plan | Done | No third column is clear |
 | Blue equipment row | Build as seen | Three blue skids with piping and platforms | Done | Count and row match the zoom crop |
-| Top process modules | Build as seen | Three trains with vessels, red pipe accents, decks, stairs, and headers tying them to the rack | Done | Internal detail is simplified |
+| Top process modules | Build as seen | Three trains with vertical vessels, red manifolds, decks, stairs, valves, and headers tying them to the rack | Done | Internal detail is simplified |
 | Lower left rows | Approximate | Blue skid, six-cylinder bank, two yellow skids | Approximated | Cylinder count is uncertain; trailer left out |
 | Small sheds | Keep generic | A few light roof boxes on open paving | Approximated | Count and permanence are uncertain |
 | Flare stack and pit | Build as seen | Plain stack, ladder, flame, walled pit southwest of the pad, open ground to the road. Stack height scaled with the plan | Done | Southwest offset follows the measured side as far as the footprint allows |
