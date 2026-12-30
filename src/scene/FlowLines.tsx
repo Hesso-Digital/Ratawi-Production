@@ -17,7 +17,8 @@ import { useMemo, useRef } from 'react';
 import { BufferAttribute, CatmullRomCurve3, Color, MeshStandardMaterial, TubeGeometry, Vector3, type BufferGeometry, type Mesh } from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { dayBlend, sceneSettings } from '../state/sceneSettings';
-import { CPF_WORLD, EXPORT_LINE_WORLD, GAS_LINE_WORLD, WORLD_WELLS, pathPoints, zoneOf, type Vec2 } from './world';
+import { AG25_MODEL_SIZE, AG25_WORLD, CPF_MODEL_SIZE, CPF_WORLD, EXPORT_LINE_WORLD, GAS_LINE_WORLD, WORLD_WELLS, pathPoints, zoneOf, type Vec2 } from './world';
+import { useExploreState } from './explore/exploreStore';
 import { createEnergyFlowMaterial, hdrVec, FLOW_GROUP_COUNT } from './shaders/energyFlow';
 import { useSceneClockRef } from './useSceneClock';
 import { focusGain } from './explore/areas';
@@ -95,9 +96,45 @@ function coloured(geo: TubeGeometry, color: Color): BufferGeometry {
 
 type Line = { curve: CatmullRomCurve3; len: number; group: number; radius: number; glow: number; braids: number; pipeColor: Color };
 
+type PlantBox = { cx: number; cz: number; hx: number; hz: number };
+
+function insidePlant(x: number, z: number, boxes: PlantBox[]) {
+  return boxes.some((b) => Math.abs(x - b.cx) < b.hx && Math.abs(z - b.cz) < b.hz);
+}
+
+/** Focus views only: resample and stop field lines at the plant edge so they do not cover the model. */
+function clipRuns(points: Array<[number, number, number]>, boxes: PlantBox[]) {
+  if (!boxes.length) return points.length >= 2 ? [points] : [];
+  const dense: Array<[number, number, number]> = [];
+  for (let i = 0; i < points.length - 1; i++) {
+    const a = points[i];
+    const b = points[i + 1];
+    const dist = Math.hypot(b[0] - a[0], b[2] - a[2]);
+    const n = Math.max(1, Math.ceil(dist / 0.18));
+    for (let k = 0; k < n; k++) {
+      const t = k / n;
+      dense.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]);
+    }
+  }
+  if (points.length) dense.push(points[points.length - 1]);
+  const runs: Array<Array<[number, number, number]>> = [];
+  let cur: Array<[number, number, number]> = [];
+  for (const p of dense) {
+    if (!insidePlant(p[0], p[2], boxes)) cur.push(p);
+    else {
+      if (cur.length >= 2) runs.push(cur);
+      cur = [];
+    }
+  }
+  if (cur.length >= 2) runs.push(cur);
+  return runs;
+}
+
 export function FlowLines({ quality }: { quality: QualityProfile }) {
   const sceneClock = useSceneClockRef();
   const rich = quality.id !== 'low';
+  const areaId = useExploreState().areaId;
+  const focusPlants = areaId === 'cpf1' || areaId === 'ag25';
 
   const { energyGeometry, pipeGeometry } = useMemo(() => {
     let seed = 7;
@@ -105,14 +142,30 @@ export function FlowLines({ quality }: { quality: QualityProfile }) {
       seed = (seed * 9301 + 49297) % 233280;
       return seed / 233280;
     };
+    const boxes: PlantBox[] = focusPlants
+      ? [
+          { cx: CPF_WORLD[0], cz: CPF_WORLD[1], hx: CPF_MODEL_SIZE[0] / 2 + 0.9, hz: CPF_MODEL_SIZE[2] / 2 + 0.9 },
+          { cx: AG25_WORLD[0], cz: AG25_WORLD[1], hx: AG25_MODEL_SIZE[0] / 2 + 0.9, hz: AG25_MODEL_SIZE[2] / 2 + 0.9 },
+        ]
+      : [];
     const lines: Line[] = [];
+    const addLine = (points: Array<[number, number, number]>, spec: Omit<Line, 'curve' | 'len'>) => {
+      for (const run of clipRuns(points, boxes)) {
+        const curve = curveFrom(run);
+        lines.push({
+          ...spec,
+          curve,
+          len: curve.getLength(),
+          radius: focusPlants ? spec.radius * 0.45 : spec.radius,
+          glow: focusPlants ? spec.glow * 0.28 : spec.glow,
+          braids: focusPlants ? 0 : spec.braids,
+        });
+      }
+    };
     for (const w of FLOW_SOURCES) {
-      const curve = curveFrom(pathPoints([w.world, w.parentWorld], 0.14));
       const isAgup = w.agup;
       const zone = zoneOf(w.world) === 'north' ? 0 : 1;
-      lines.push({
-        curve,
-        len: curve.getLength(),
+      addLine(pathPoints([w.world, w.parentWorld], 0.14), {
         group: (isAgup ? G.agupN : G.oilN) + zone,
         radius: isAgup ? 0.075 : 0.06,
         glow: isAgup ? 0.32 : 0.26,
@@ -120,12 +173,8 @@ export function FlowLines({ quality }: { quality: QualityProfile }) {
         pipeColor: isAgup ? DAY_GOLD : DAY_GRAPHITE,
       });
     }
-    const gas = curveFrom(
-      pathPoints(GAS_LINE_WORLD, 0.55),
-    );
-    lines.push({ curve: gas, len: gas.getLength(), group: G.gas, radius: 0.16, glow: 0.55, braids: 3, pipeColor: DAY_GOLD });
-    const exp = curveFrom(pathPoints([CPF_WORLD, ...EXPORT_LINE_WORLD.slice(1)], 0.25));
-    lines.push({ curve: exp, len: exp.getLength(), group: G.export, radius: 0.11, glow: 0.4, braids: 0, pipeColor: DAY_GRAPHITE });
+    addLine(pathPoints(GAS_LINE_WORLD, 0.55), { group: G.gas, radius: 0.16, glow: 0.55, braids: 3, pipeColor: DAY_GOLD });
+    addLine(pathPoints([CPF_WORLD, ...EXPORT_LINE_WORLD.slice(1)], 0.25), { group: G.export, radius: 0.11, glow: 0.4, braids: 0, pipeColor: DAY_GRAPHITE });
 
     const energy: BufferGeometry[] = [];
     const pipes: BufferGeometry[] = [];
@@ -142,7 +191,7 @@ export function FlowLines({ quality }: { quality: QualityProfile }) {
       }
     }
     return { energyGeometry: mergeGeometries(energy), pipeGeometry: mergeGeometries(pipes) };
-  }, [rich]);
+  }, [rich, focusPlants]);
 
   const energyMaterial = useMemo(() => createEnergyFlowMaterial({ crackle: rich }), [rich]);
   // Flows off (night or day): plain steel pipes. Day with flows on: gold / graphite linework.

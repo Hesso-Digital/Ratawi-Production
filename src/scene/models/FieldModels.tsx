@@ -7,7 +7,7 @@
 import { useFrame } from '@react-three/fiber';
 import { Suspense, useEffect, useMemo, useRef, type ReactNode } from 'react';
 import { Color, InstancedMesh, Matrix4, Mesh, Object3D, type Material, type PointLight } from 'three';
-import { AG25_WORLD, CPF_WORLD, EXPORT_LINE_WORLD, FACILITY_MODEL_SCALE, WORLD_WELLS, heightAt } from '../world';
+import { AG25_MODEL_SIZE, AG25_WORLD, CPF_MODEL_SIZE, CPF_WORLD, EXPORT_LINE_WORLD, FACILITY_MODEL_SCALE, WORLD_WELLS, heightAt } from '../world';
 import { useSceneClockRef } from '../useSceneClock';
 import { dayBlend } from '../../state/sceneSettings';
 import { hdr } from '../shaders/materials';
@@ -212,11 +212,18 @@ function ExportMarkersGlb({ shadows }: { shadows: boolean }) {
   );
   return (
     <>
-      {EXPORT_LINE_WORLD.slice(1).map(([x, z], i) => (
-        <group key={i} position={[x, heightAt(x, z), z + 0.9]} scale={1.4}>
-          <primitive object={roots[i]} />
-        </group>
-      ))}
+      {EXPORT_LINE_WORLD.slice(1).map(([x, z], i) => {
+        // The first export markers sit on the CPF-1 pad and read as striped stacks beside the plant.
+        const drawnZ = z + 0.9;
+        const nearCpf = Math.abs(x - CPF_WORLD[0]) < CPF_MODEL_SIZE[0] / 2 + 0.6 && Math.abs(drawnZ - CPF_WORLD[1]) < CPF_MODEL_SIZE[2] / 2 + 0.6;
+        const nearAg = Math.abs(x - AG25_WORLD[0]) < AG25_MODEL_SIZE[0] / 2 + 0.6 && Math.abs(drawnZ - AG25_WORLD[1]) < AG25_MODEL_SIZE[2] / 2 + 0.6;
+        if (nearCpf || nearAg) return null;
+        return (
+          <group key={i} position={[x, heightAt(x, z), drawnZ]} scale={1.4}>
+            <primitive object={roots[i]} />
+          </group>
+        );
+      })}
     </>
   );
 }
