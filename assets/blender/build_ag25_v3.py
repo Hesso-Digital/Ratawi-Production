@@ -496,17 +496,44 @@ def build():
     h_vessel(col, 3.19, -0.24)
 
     # Two tall columns just south of the rack: lattice west, plain taller east.
-    column_lattice(col, -0.31, -0.13, 4.15)
-    column_plain(col, 0.30, -0.13, 4.85)
+    column_lattice(col, -0.31, -0.13, 3.25)
+    column_plain(col, 0.30, -0.13, 3.75)
 
     # Three blue skids east of the long cooler bank and west of the vessel.
     for i, x in enumerate((1.85, 2.25, 2.65)):
         blue_skid(col, f"sk{i}", x, -0.41)
     # Right end of the rack: repeated small equipment, not extra named counts.
-    for i, x in enumerate((3.55, 4.15, 4.7)):
-        box(col, f"re_sk{i}", (0.42, 0.7, 0.08), (x, 0.55, PAD_H), steel)
-        cyl(col, f"re_v{i}", 0.1, 0.55, (x, 0.55, PAD_H + 0.36), grey, segs=10)
-        cyl(col, f"re_p{i}", 0.025, 0.7, (x, 0.95, PAD_H + 0.55), red, axis="Y", segs=6)
+    for i, x in enumerate((3.45, 3.95, 4.45, 4.9)):
+        box(col, f"re_sk{i}", (0.4, 0.85, 0.08), (x, 0.42, PAD_H), steel)
+        cyl(col, f"re_v{i}", 0.09, 0.62, (x - 0.08, 0.42, PAD_H + 0.4), grey, segs=10)
+        cyl(col, f"re_b{i}", 0.07, 0.48, (x + 0.1, 0.42, PAD_H + 0.34), blue, segs=10)
+        cyl(col, f"re_p{i}", 0.022, 0.85, (x, 0.95, PAD_H + 0.62), red, axis="Y", segs=6)
+        cyl(col, f"re_drop{i}", 0.02, 0.5, (x, 0.95, PAD_H + 0.36), galv, segs=6)
+    # South-east fill beside the vessel: small skids and a pipe header, still generic.
+    for i, x in enumerate((3.7, 4.25, 4.8)):
+        box(col, f"se_sk{i}", (0.42, 0.7, 0.07), (x, -2.15, PAD_H), steel)
+        cyl(col, f"se_h{i}", 0.1, 0.7, (x, -2.15, PAD_H + 0.28), grey, axis="X", segs=10)
+        cyl(col, f"se_n{i}", 0.025, 0.45, (x, -1.75, PAD_H + 0.4), galv, axis="Y", segs=6)
+    cyl(col, "se_hdr", 0.03, 1.5, (4.25, -1.7, PAD_H + 0.42), galv, axis="X", segs=8)
+
+    # Visible pipe density from the zoom crops: branches off the rack, headers, and drops.
+    for i, x in enumerate((-4.7, -3.85, -2.97, -1.43, -0.48, 0.59, 1.85, 2.25, 2.65, 3.19, 3.7, 4.3, 4.85)):
+        cyl(col, f"brn{i}", 0.022, 1.15, (x, rack_y + 0.7, PAD_H + 0.72), galv, axis="Y", segs=6)
+        cyl(col, f"brn_d{i}", 0.02, 0.55, (x, rack_y + 1.2, PAD_H + 0.42), red if i % 3 == 0 else galv, segs=6)
+    for i, x in enumerate((-4.4, -3.2, -1.6, 0.2, 1.6, 3.0, 4.4)):
+        cyl(col, f"brs{i}", 0.022, 1.35, (x, rack_y - 0.85, PAD_H + 0.62), galv, axis="Y", segs=6)
+        cyl(col, f"brs_d{i}", 0.02, 0.48, (x, rack_y - 1.45, PAD_H + 0.36), galv, segs=6)
+    cyl(col, "hdr_n", 0.028, 9.2, (0.0, rack_y + 1.25, PAD_H + 0.78), galv, axis="X", segs=8)
+    cyl(col, "hdr_s", 0.026, 8.6, (0.1, rack_y - 1.5, PAD_H + 0.55), galv, axis="X", segs=8)
+    cyl(col, "hdr_red", 0.02, 8.4, (0.1, rack_y - 1.62, PAD_H + 0.48), red, axis="X", segs=8)
+    # Cooler headers tied back to the rack.
+    cyl(col, "ff_sq_tie", 0.025, 1.5, (-4.46, 0.35, PAD_H + 0.5), galv, axis="Y", segs=6)
+    cyl(col, "ff_lg_tie", 0.025, 1.7, (0.70, 0.15, PAD_H + 0.85), galv, axis="Y", segs=6)
+    # Vessel piping back toward the blue skids and the rack.
+    cyl(col, "ves_tie", 0.028, 1.3, (2.5, -0.24, PAD_H + 0.72), galv, axis="X", segs=8)
+    cyl(col, "ves_rack", 0.024, 1.4, (3.19, 0.7, PAD_H + 0.7), galv, axis="Y", segs=6)
+    for i, x in enumerate((-2.0, -0.4, 1.2, 2.8)):
+        stairs(col, f"rack_x{i}", x, rack_y - 0.72, PAD_H, 1.15, yellow)
 
     # Lower-left approximate rows: one blue skid, 6 small cylinders, two yellow skids.
     blue_skid(col, "ll_blue", -3.9, -2.60)
@@ -558,10 +585,10 @@ def build():
     box(col, "flare_wall_w", (0.12, 1.9, 0.62), (fx - 1.45, fy, 0.1), wallc)
     box(col, "flare_wall_e", (0.12, 1.9, 0.62), (fx + 1.45, fy, 0.1), wallc)
     box(col, "flare_floor", (2.7, 1.6, 0.06), (fx, fy, 0.08), concrete)
-    cyl(col, "flare_stack", 0.09, 4.6, (fx, fy, 0.1 + 2.3), grey, segs=12)
-    box(col, "flare_ladder", (0.04, 0.1, 4.2), (fx + 0.12, fy, 0.2), steel)
+    cyl(col, "flare_stack", 0.09, 3.35, (fx, fy, 0.1 + 1.675), grey, segs=12)
+    box(col, "flare_ladder", (0.04, 0.1, 3.05), (fx + 0.12, fy, 0.2), steel)
     for i in range(4):
-        cyl(col, f"flare_pf{i}", 0.16, 0.03, (fx, fy, 1.0 + i * 0.9), yellow, segs=10)
+        cyl(col, f"flare_pf{i}", 0.16, 0.03, (fx, fy, 0.85 + i * 0.7), yellow, segs=10)
     for i, x in enumerate((fx - 0.8, fx, fx + 0.8)):
         box(col, f"flare_tr{i}", (0.06, 0.06, 0.4), (x, fy + 0.55, 0.1), steel)
         box(col, f"flare_tb{i}", (0.12, 0.12, 0.05), (x, fy + 0.55, 0.1), steel)
@@ -574,9 +601,9 @@ def build():
     box(col, "vent_wall_w", (0.1, 1.9, 0.55), (vx - 1.05, vy, 0.05), wallc)
     box(col, "vent_wall_e", (0.1, 1.9, 0.55), (vx + 1.05, vy, 0.05), wallc)
     box(col, "vent_floor", (1.9, 1.6, 0.05), (vx, vy, 0.05), concrete)
-    cyl(col, "vent_stack", 0.12, 3.6, (vx, vy, 0.08 + 1.8), grey, segs=14)
-    sphere(col, "vent_top", 0.12, (vx, vy, 0.08 + 3.6), grey, segs=12)
-    box(col, "vent_ladder", (0.04, 0.08, 3.3), (vx + 0.16, vy, 0.1), steel)
+    cyl(col, "vent_stack", 0.12, 2.7, (vx, vy, 0.08 + 1.35), grey, segs=14)
+    sphere(col, "vent_top", 0.12, (vx, vy, 0.08 + 2.7), grey, segs=12)
+    box(col, "vent_ladder", (0.04, 0.08, 2.45), (vx + 0.16, vy, 0.1), steel)
     cyl(col, "vent_corr", 0.04, 2.0, (vx + 1.6, vy + 1.3, 0.22), galv, axis="X", segs=8)
 
     # Light masts at pad corners.
@@ -601,15 +628,15 @@ def build():
         mast_lights.append(box(col, f"ml{i}", (0.12, 0.08, 0.05), (x, y, PAD_H + 2.12), emit_white))
         sodium.append(box(col, f"sl{i}", (0.1, 0.06, 0.04), (x, y, PAD_H + 2.05), emit_sodium))
     aviation = [
-        sphere(col, "av0", 0.04, (0.85, -0.35, PAD_H + 4.95), emit_red, segs=8),
-        sphere(col, "av1", 0.04, (fx, fy, 4.75), emit_red, segs=8),
+        sphere(col, "av0", 0.04, (0.85, -0.35, PAD_H + 3.85), emit_red, segs=8),
+        sphere(col, "av1", 0.04, (fx, fy, 3.5), emit_red, segs=8),
     ]
 
-    core = cone(col, "Flame_Core", 0.16, 0.02, 0.7, (fx, fy, 4.7 + 0.35), emit_core, segs=10)
-    tip = cone(col, "Flame_Tip", 0.09, 0.01, 0.45, (fx, fy, 5.15 + 0.22), emit_tip, segs=10)
+    core = cone(col, "Flame_Core", 0.16, 0.02, 0.7, (fx, fy, 3.5 + 0.35), emit_core, segs=10)
+    tip = cone(col, "Flame_Tip", 0.09, 0.01, 0.45, (fx, fy, 3.95 + 0.22), emit_tip, segs=10)
     set_origin_bottom(core)
     set_origin_bottom(tip)
-    pilot = sphere(col, "Pilot", 0.035, (fx + 0.12, fy, 4.62), emit_pilot, segs=8)
+    pilot = sphere(col, "Pilot", 0.035, (fx + 0.12, fy, 3.42), emit_pilot, segs=8)
 
     def join_named(name, objects, material):
         objects = [o for o in objects if o is not None]
