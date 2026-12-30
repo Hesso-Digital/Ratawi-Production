@@ -61,7 +61,7 @@ export const FACILITY_MODEL_SCALE = 0.3;
 
 /** Model extents (x, height, z) in world units after FACILITY_MODEL_SCALE. Used for hit boxes and camera occluders. */
 export const CPF_MODEL_SIZE: readonly [number, number, number] = [15.5 * FACILITY_MODEL_SCALE, 7.3 * FACILITY_MODEL_SCALE, 12.7 * FACILITY_MODEL_SCALE];
-export const AG25_MODEL_SIZE: readonly [number, number, number] = [11.2 * FACILITY_MODEL_SCALE, 5.4 * FACILITY_MODEL_SCALE, 7.9 * FACILITY_MODEL_SCALE];
+export const AG25_MODEL_SIZE: readonly [number, number, number] = [8.1 * FACILITY_MODEL_SCALE, 7.8 * FACILITY_MODEL_SCALE, 8.4 * FACILITY_MODEL_SCALE];
 
 /** CPF-1 flare stack, south-west corner of the CPF-1 model (model space -6.4, 4.6). */
 export const CPF_FLARE_WORLD: Vec2 = [CPF_WORLD[0] - 6.4 * FACILITY_MODEL_SCALE, CPF_WORLD[1] + 4.6 * FACILITY_MODEL_SCALE];

@@ -1,0 +1,751 @@
+"""
+AG-25 drone-layout rebuild (v3). Builds only ag25.glb.
+
+  blender -b --factory-startup --python assets/blender/build_ag25_v3.py -- <repo_root> <raw_glb_dir>
+
+Keeps the drop-in contract: same file name, +Y up, origin at base centre,
+1 unit = 1 m in the file, emissive node names the app drives
+(GasLights, MastLights, AviationLights, Flame_Core, Flame_Tip, Pilot, SodiumLights).
+Layout follows the 21 Dec 2026 drone overhead and the AG-25 element notes.
+"""
+import bpy
+import math
+import os
+import sys
+from mathutils import Vector
+
+argv = sys.argv[sys.argv.index("--") + 1 :] if "--" in sys.argv else []
+ROOT = os.path.abspath(argv[0] if argv else os.getcwd())
+RAW = os.path.abspath(argv[1] if len(argv) > 1 else os.path.join(ROOT, "public", "models"))
+os.makedirs(RAW, exist_ok=True)
+PREV = os.path.join(ROOT, "assets", "blender", "previews", "v3")
+os.makedirs(PREV, exist_ok=True)
+
+bpy.ops.wm.read_factory_settings(use_empty=True)
+scene = bpy.context.scene
+
+# Process pad, file units. Long axis east-west. Origin at pad centre.
+PAD_L = 11.0
+PAD_W = 7.4
+PAD_H = 0.12
+
+
+def srgb(h):
+    h = h.lstrip("#")
+    c = [int(h[i : i + 2], 16) / 255 for i in (0, 2, 4)]
+    return tuple(((x + 0.055) / 1.055) ** 2.4 if x > 0.04045 else x / 12.92 for x in c)
+
+
+def rgba(h):
+    return (*srgb(h), 1.0)
+
+
+MATS = {}
+TEX_DIR = os.path.join(ROOT, "assets", "blender", "textures_v3")
+os.makedirs(TEX_DIR, exist_ok=True)
+
+
+def concrete_webp():
+    """Small procedural concrete map so the GLB carries a WebP texture like the other field models."""
+    path = os.path.join(TEX_DIR, "ag25_concrete.webp")
+    if os.path.exists(path):
+        return path
+    import numpy as np
+
+    n = 256
+    rng = np.random.default_rng(25)
+    noise = rng.random((n, n))
+    base = np.zeros((n, n, 4), np.float32)
+    tone = 0.38 + 0.07 * noise
+    base[..., 0] = tone * 0.95
+    base[..., 1] = tone * 0.90
+    base[..., 2] = tone * 0.82
+    base[..., 3] = 1.0
+    img = bpy.data.images.new("ag25_concrete", n, n, alpha=True)
+    img.pixels = base.reshape(-1).tolist()
+    img.filepath_raw = path
+    img.file_format = "WEBP"
+    try:
+        img.save(filepath=path, quality=80)
+    except TypeError:
+        img.save()
+    return path
+
+
+def apply_concrete_map(material):
+    path = concrete_webp()
+    nt = material.node_tree
+    bsdf = nt.nodes["Principled BSDF"]
+    tex = nt.nodes.new("ShaderNodeTexImage")
+    tex.image = bpy.data.images.load(path)
+    tex.image.colorspace_settings.name = "sRGB"
+    nt.links.new(tex.outputs["Color"], bsdf.inputs["Base Color"])
+    # Keep a box projection so the joined pad still shows grain.
+    coord = nt.nodes.new("ShaderNodeTexCoord")
+    mapping = nt.nodes.new("ShaderNodeMapping")
+    mapping.inputs["Scale"].default_value = (0.35, 0.35, 0.35)
+    nt.links.new(coord.outputs["Object"], mapping.inputs["Vector"])
+    nt.links.new(mapping.outputs["Vector"], tex.inputs["Vector"])
+    tex.projection = "BOX"
+    tex.projection_blend = 0.2
+
+
+def mat(name, hexcol, rough=0.55, metal=0.0, emit=None, emit_str=0.0, alpha=1.0):
+    if name in MATS:
+        return MATS[name]
+    m = bpy.data.materials.new(name)
+    m.use_nodes = True
+    b = m.node_tree.nodes["Principled BSDF"]
+    b.inputs["Base Color"].default_value = rgba(hexcol)
+    b.inputs["Roughness"].default_value = rough
+    b.inputs["Metallic"].default_value = metal
+    if emit:
+        b.inputs["Emission Color"].default_value = rgba(emit)
+        b.inputs["Emission Strength"].default_value = emit_str
+    if alpha < 1:
+        b.inputs["Alpha"].default_value = alpha
+        for attr, val in (("surface_render_method", "BLENDED"), ("blend_method", "BLEND")):
+            try:
+                setattr(m, attr, val)
+            except Exception:
+                pass
+    MATS[name] = m
+    return m
+
+
+def link(ob, col):
+    for c in list(ob.users_collection):
+        c.objects.unlink(ob)
+    col.objects.link(ob)
+    return ob
+
+
+def box(col, name, size, loc, material, rotz=0.0):
+    bpy.ops.mesh.primitive_cube_add(size=1, location=loc)
+    ob = bpy.context.active_object
+    ob.name = name
+    ob.scale = size
+    ob.rotation_euler[2] = rotz
+    bpy.ops.object.transform_apply(location=False, rotation=True, scale=True)
+    ob.data.materials.append(material)
+    return link(ob, col)
+
+
+def cyl(col, name, r, h, loc, material, axis="Z", segs=16):
+    bpy.ops.mesh.primitive_cylinder_add(radius=r, depth=h, vertices=segs, location=loc)
+    ob = bpy.context.active_object
+    ob.name = name
+    if axis == "X":
+        ob.rotation_euler[1] = math.pi / 2
+    elif axis == "Y":
+        ob.rotation_euler[0] = math.pi / 2
+    bpy.ops.object.transform_apply(location=False, rotation=True, scale=True)
+    ob.data.materials.append(material)
+    return link(ob, col)
+
+
+def cone(col, name, r1, r2, h, loc, material, segs=12):
+    bpy.ops.mesh.primitive_cone_add(radius1=r1, radius2=r2, depth=h, vertices=segs, location=loc)
+    ob = bpy.context.active_object
+    ob.name = name
+    ob.data.materials.append(material)
+    return link(ob, col)
+
+
+def sphere(col, name, r, loc, material, segs=12):
+    bpy.ops.mesh.primitive_uv_sphere_add(radius=r, segments=segs, ring_count=8, location=loc)
+    ob = bpy.context.active_object
+    ob.name = name
+    ob.data.materials.append(material)
+    return link(ob, col)
+
+
+def rounded_slab(col, name, length, width, height, loc, material, radius=0.55, segs=6):
+    """Axis-aligned slab with quarter-circle corners, built as a prism."""
+    hx, hy = length / 2, width / 2
+    r = min(radius, hx - 0.05, hy - 0.05)
+    pts = []
+    corners = (
+        (hx - r, hy - r, 0.0),
+        (-hx + r, hy - r, math.pi / 2),
+        (-hx + r, -hy + r, math.pi),
+        (hx - r, -hy + r, 3 * math.pi / 2),
+    )
+    for cx, cy, a0 in corners:
+        for i in range(segs + 1):
+            a = a0 + (math.pi / 2) * i / segs
+            pts.append((cx + r * math.cos(a), cy + r * math.sin(a)))
+    mesh = bpy.data.meshes.new(name)
+    verts = [(x, y, 0.0) for x, y in pts] + [(x, y, height) for x, y in pts]
+    n = len(pts)
+    faces = [list(range(n)), list(range(2 * n - 1, n - 1, -1))]
+    for i in range(n):
+        j = (i + 1) % n
+        faces.append([i, j, n + j, n + i])
+    mesh.from_pydata(verts, [], faces)
+    mesh.update()
+    ob = bpy.data.objects.new(name, mesh)
+    ob.location = loc
+    ob.data.materials.append(material)
+    col.objects.link(ob)
+    return ob
+
+
+def pipe(col, name, a, b, r, material, segs=8):
+    a, b = Vector(a), Vector(b)
+    d = b - a
+    length = d.length
+    if length < 1e-4:
+        return None
+    mid = (a + b) / 2
+    ob = cyl(col, name, r, length, mid, material, segs=segs)
+    ob.rotation_mode = "QUATERNION"
+    ob.rotation_quaternion = d.to_track_quat("Z", "Y")
+    bpy.context.view_layer.objects.active = ob
+    ob.select_set(True)
+    bpy.ops.object.transform_apply(location=False, rotation=True, scale=False)
+    ob.select_set(False)
+    return ob
+
+
+def rail_run(col, prefix, x0, x1, y, z, material, posts=6):
+    box(col, prefix + "_rail", (abs(x1 - x0), 0.03, 0.03), ((x0 + x1) / 2, y, z), material)
+    for i in range(posts):
+        t = i / max(1, posts - 1)
+        x = x0 + (x1 - x0) * t
+        box(col, f"{prefix}_post{i}", (0.03, 0.03, 0.28), (x, y, z - 0.28), material)
+
+
+def stairs(col, prefix, x, y, z0, z1, material, along="Y"):
+    steps = 6
+    rise = (z1 - z0) / steps
+    for i in range(steps):
+        if along == "Y":
+            box(col, f"{prefix}_st{i}", (0.28, 0.12, 0.03), (x, y + i * 0.12, z0 + i * rise), material)
+        else:
+            box(col, f"{prefix}_st{i}", (0.12, 0.28, 0.03), (x + i * 0.12, y, z0 + i * rise), material)
+    if along == "Y":
+        box(col, prefix + "_hr", (0.03, 0.72, 0.03), (x + 0.16, y + 0.3, z1 + 0.12), material)
+    else:
+        box(col, prefix + "_hr", (0.72, 0.03, 0.03), (x + 0.3, y + 0.16, z1 + 0.12), material)
+
+
+def rack_bay(col, prefix, x, y, z, length, width, pipes, axis="X"):
+    steel = mat("SteelDark", "#4b5157", 0.5, 0.55)
+    galv = mat("Galv", "#b7bec4", 0.38, 0.85)
+    yellow = mat("RailYellow", "#d4a017", 0.45, 0.15)
+    n = max(2, int(length / 1.15) + 1)
+    for i in range(n):
+        t = i / (n - 1)
+        if axis == "X":
+            px, py = x + t * length, y
+            box(col, f"{prefix}_legL{i}", (0.08, 0.08, z), (px, py - width / 2, 0), steel)
+            box(col, f"{prefix}_legR{i}", (0.08, 0.08, z), (px, py + width / 2, 0), steel)
+            box(col, f"{prefix}_beam{i}", (0.08, width, 0.08), (px, py, z), steel)
+        else:
+            px, py = x, y + t * length
+            box(col, f"{prefix}_legL{i}", (0.08, 0.08, z), (px - width / 2, py, 0), steel)
+            box(col, f"{prefix}_legR{i}", (0.08, 0.08, z), (px + width / 2, py, 0), steel)
+            box(col, f"{prefix}_beam{i}", (width, 0.08, 0.08), (px, py, z), steel)
+    for k, (pr, pmat) in enumerate(pipes):
+        off = -width / 2 + 0.12 + k * ((width - 0.24) / max(1, len(pipes) - 1))
+        if axis == "X":
+            cyl(col, f"{prefix}_p{k}", pr, length, (x + length / 2, y + off, z + 0.08 + pr), pmat, axis="X", segs=8)
+        else:
+            cyl(col, f"{prefix}_p{k}", pr, length, (x + off, y + length / 2, z + 0.08 + pr), pmat, axis="Y", segs=8)
+    if axis == "X":
+        rail_run(col, prefix + "_yr", x, x + length, y - width / 2 - 0.06, z + 0.32, yellow, posts=max(3, n))
+    else:
+        box(col, prefix + "_yr", (0.03, length, 0.03), (x - width / 2 - 0.06, y + length / 2, z + 0.32), yellow)
+
+
+def finfan(col, prefix, x, y, nx, ny, elevated):
+    galv = mat("Galv", "#b7bec4", 0.38, 0.85)
+    dark = mat("SteelDark", "#4b5157", 0.5, 0.55)
+    louvre = mat("Louvre", "#8d959c", 0.42, 0.7)
+    cell_x, cell_y = 0.28, 0.32
+    sx, sy = nx * cell_x, ny * cell_y
+    z0 = 0.72 if elevated else 0.28
+    if elevated:
+        for ix in (0, nx):
+            for iy in (0, ny // 2, ny):
+                px = x - sx / 2 + ix * cell_x
+                py = y - sy / 2 + iy * cell_y
+                box(col, f"{prefix}_leg{ix}_{iy}", (0.05, 0.05, z0), (px, py, 0.12), dark)
+                if iy < ny:
+                    box(col, f"{prefix}_br{ix}_{iy}", (0.03, cell_y * 0.7, 0.03), (px, py + cell_y * 0.35, z0 * 0.45), dark)
+    box(col, prefix + "_deck", (sx + 0.08, sy + 0.08, 0.08), (x, y, z0), galv)
+    for i in range(nx):
+        for j in range(ny):
+            cx = x - sx / 2 + (i + 0.5) * cell_x
+            cy = y - sy / 2 + (j + 0.5) * cell_y
+            box(col, f"{prefix}_c{i}_{j}", (cell_x - 0.04, cell_y - 0.04, 0.05), (cx, cy, z0 + 0.08), louvre)
+            for k in range(3):
+                box(
+                    col,
+                    f"{prefix}_l{i}_{j}_{k}",
+                    (cell_x - 0.08, 0.015, 0.02),
+                    (cx, cy - 0.08 + k * 0.08, z0 + 0.12),
+                    dark,
+                )
+
+
+def column_plain(col, x, y, h):
+    grey = mat("PaintGrey", "#9aa1a6", 0.48, 0.25)
+    yellow = mat("RailYellow", "#d4a017", 0.45, 0.15)
+    dark = mat("SteelDark", "#4b5157", 0.5, 0.55)
+    cyl(col, "col_plain", 0.22, h, (x, y, PAD_H + h / 2), grey, segs=18)
+    cone(col, "col_plain_top", 0.22, 0.08, 0.28, (x, y, PAD_H + h + 0.1), grey, segs=16)
+    for i, zh in enumerate((1.3, 2.3, 3.3, 4.2)):
+        if zh < h - 0.2:
+            cyl(col, f"col_plain_ring{i}", 0.34, 0.04, (x, y, PAD_H + zh), yellow, segs=16)
+            cyl(col, f"col_plain_rail{i}", 0.36, 0.03, (x, y, PAD_H + zh + 0.22), yellow, segs=16)
+    box(col, "col_plain_ladder", (0.04, 0.12, h - 0.3), (x + 0.26, y, PAD_H), dark)
+
+
+def column_lattice(col, x, y, h):
+    grey = mat("PaintGrey", "#9aa1a6", 0.48, 0.25)
+    steel = mat("SteelDark", "#4b5157", 0.5, 0.55)
+    yellow = mat("RailYellow", "#d4a017", 0.45, 0.15)
+    cyl(col, "col_lat", 0.16, h, (x, y, PAD_H + h / 2), grey, segs=14)
+    s = 0.38
+    for sx in (-s, s):
+        for sy in (-s, s):
+            box(col, f"col_lat_leg{sx}{sy}", (0.05, 0.05, h), (x + sx, y + sy, PAD_H), steel)
+    for zh in (0.8, 1.8, 2.8, 3.6):
+        if zh < h:
+            box(col, f"col_lat_bx{zh}", (s * 2, 0.04, 0.04), (x, y - s, PAD_H + zh), steel)
+            box(col, f"col_lat_by{zh}", (0.04, s * 2, 0.04), (x - s, y, PAD_H + zh), steel)
+            box(col, f"col_lat_plat{zh}", (s * 2 + 0.1, s * 2 + 0.1, 0.03), (x, y, PAD_H + zh), yellow)
+
+
+def white_unit(col, prefix, x, y):
+    white = mat("RoofWhite", "#e6e8ea", 0.42, 0.08)
+    wall = mat("WallGrey", "#c5c9cc", 0.5, 0.12)
+    steel = mat("SteelDark", "#4b5157", 0.5, 0.55)
+    red = mat("PipeRed", "#a33a32", 0.45, 0.2)
+    for sx in (-0.42, 0.42):
+        for sy in (-0.55, 0.55):
+            box(col, f"{prefix}_leg{sx}{sy}", (0.06, 0.06, 0.7), (x + sx, y + sy, PAD_H), steel)
+    box(col, prefix + "_body", (1.05, 1.35, 0.85), (x, y, PAD_H + 0.7), wall)
+    box(col, prefix + "_roof", (1.12, 1.42, 0.08), (x, y, PAD_H + 1.55), white)
+    box(col, prefix + "_seam", (0.04, 1.42, 0.03), (x, y, PAD_H + 1.62), wall)
+    for i in range(7):
+        box(col, f"{prefix}_rib{i}", (1.12, 0.03, 0.025), (x, y - 0.6 + i * 0.2, PAD_H + 1.62), white)
+    box(col, prefix + "_red", (0.7, 0.04, 0.04), (x, y - 0.78, PAD_H + 0.95), red)
+
+
+def process_train(col, prefix, x, y):
+    dark = mat("SteelDark", "#4b5157", 0.5, 0.55)
+    blue = mat("EquipBlue", "#2f5f8a", 0.42, 0.25)
+    white = mat("PaintWhite", "#d5d8da", 0.46, 0.12)
+    red = mat("PipeRed", "#a33a32", 0.45, 0.2)
+    yellow = mat("RailYellow", "#d4a017", 0.45, 0.15)
+    box(col, prefix + "_skid", (0.85, 1.55, 0.08), (x, y, PAD_H), dark)
+    box(col, prefix + "_top", (0.55, 0.4, 0.45), (x, y + 0.5, PAD_H + 0.08), dark)
+    cyl(col, prefix + "_v1", 0.12, 0.7, (x - 0.18, y - 0.15, PAD_H + 0.43), blue, segs=12)
+    cyl(col, prefix + "_v2", 0.1, 0.55, (x + 0.18, y - 0.2, PAD_H + 0.35), white, segs=12)
+    box(col, prefix + "_red", (0.7, 0.04, 0.04), (x, y + 0.05, PAD_H + 0.55), red)
+    stairs(col, prefix, x + 0.38, y - 0.7, PAD_H, PAD_H + 0.7, yellow, along="Y")
+
+
+def blue_skid(col, prefix, x, y):
+    pad = mat("Concrete", "#8a8478", 0.88, 0.0)
+    blue = mat("EquipBlue", "#1f4f86", 0.4, 0.3)
+    grey = mat("Galv", "#b7bec4", 0.38, 0.85)
+    box(col, prefix + "_pad", (0.7, 1.7, 0.08), (x, y, PAD_H), pad)
+    cyl(col, prefix + "_unit", 0.16, 1.15, (x, y, PAD_H + 0.28), blue, axis="Y", segs=14)
+    cyl(col, prefix + "_pipe", 0.05, 1.3, (x + 0.22, y, PAD_H + 0.42), grey, axis="Y", segs=8)
+    box(col, prefix + "_plat", (0.28, 0.28, 0.03), (x - 0.18, y + 0.55, PAD_H + 0.45), grey)
+
+
+def h_vessel(col, x, y):
+    grey = mat("PaintGrey", "#9aa1a6", 0.48, 0.25)
+    steel = mat("SteelDark", "#4b5157", 0.5, 0.55)
+    cyl(col, "h_vessel", 0.28, 1.7, (x, y, PAD_H + 0.55), grey, axis="X", segs=16)
+    sphere(col, "h_vessel_a", 0.28, (x - 0.85, y, PAD_H + 0.55), grey, segs=12)
+    sphere(col, "h_vessel_b", 0.28, (x + 0.85, y, PAD_H + 0.55), grey, segs=12)
+    for sx in (-0.5, 0.5):
+        box(col, f"h_saddle{sx}", (0.12, 0.4, 0.28), (x + sx, y, PAD_H), steel)
+
+
+def shed(col, prefix, x, y, sx=0.45, sy=0.35):
+    white = mat("RoofWhite", "#e6e8ea", 0.42, 0.08)
+    wall = mat("WallGrey", "#c5c9cc", 0.5, 0.12)
+    box(col, prefix + "_w", (sx, sy, 0.32), (x, y, PAD_H), wall)
+    box(col, prefix + "_r", (sx + 0.04, sy + 0.04, 0.04), (x, y, PAD_H + 0.32), white)
+
+
+def light_mast(col, prefix, x, y, h=2.1):
+    steel = mat("SteelDark", "#4b5157", 0.5, 0.55)
+    box(col, prefix, (0.06, 0.06, h), (x, y, PAD_H), steel)
+    box(col, prefix + "_head", (0.16, 0.1, 0.06), (x, y, PAD_H + h), steel)
+
+
+def set_origin_bottom(ob):
+    bpy.context.view_layer.update()
+    mw = ob.matrix_world
+    zs = [(mw @ v.co).z for v in ob.data.vertices]
+    min_z = min(zs)
+    local = Vector((0, 0, min_z - ob.location.z))
+    ob.data.transform(__import__("mathutils").Matrix.Translation(-local))
+    ob.location.z = min_z
+
+
+def build():
+    col = bpy.data.collections.new("ag25")
+    scene.collection.children.link(col)
+    root = bpy.data.objects.new("ag25", None)
+    col.objects.link(root)
+
+    concrete = mat("Concrete", "#6e6a62", 0.88, 0.0)
+    apply_concrete_map(concrete)
+    asphalt = mat("Asphalt", "#3a3d40", 0.82, 0.0)
+    sand = mat("Sand", "#8d7b62", 0.92, 0.0)
+    berm = mat("Berm", "#9a8f7c", 0.9, 0.0)
+    wallc = mat("WallConc", "#b7b1a6", 0.86, 0.0)
+    red = mat("PipeRed", "#a33a32", 0.45, 0.2)
+    gravel = mat("Gravel", "#c4b49a", 0.9, 0.0)
+    lawn = mat("Lawn", "#4f7a45", 0.85, 0.0)
+    white = mat("RoofWhite", "#e6e8ea", 0.42, 0.08)
+    cabin = mat("Cabin", "#dfe3e6", 0.5, 0.05)
+    galv = mat("Galv", "#b7bec4", 0.38, 0.85)
+    yellow = mat("RailYellow", "#d4a017", 0.45, 0.15)
+    grey = mat("PaintGrey", "#9aa1a6", 0.48, 0.25)
+    steel = mat("SteelDark", "#4b5157", 0.5, 0.55)
+    blue = mat("EquipBlue", "#1f4f86", 0.4, 0.3)
+
+    # Tight sand skirt so the site reads on the desert without a huge plate.
+    box(col, "ground", (13.8, 14.6, 0.04), (0.0, 0.1, -0.04), sand)
+
+    # Outer stepped berms around the process compound.
+    rounded_slab(col, "berm_outer", PAD_L + 3.3, PAD_W + 3.3, 0.16, (0, 0, 0.0), berm, radius=1.15)
+    rounded_slab(col, "berm_inner", PAD_L + 2.5, PAD_W + 2.5, 0.14, (0, 0, 0.16), berm, radius=0.95)
+
+    # Perimeter road and paved pad.
+    rounded_slab(col, "road", PAD_L + 1.7, PAD_W + 1.7, 0.05, (0, 0, 0.08), asphalt, radius=0.85)
+    rounded_slab(col, "pad", PAD_L, PAD_W, PAD_H, (0, 0, 0.08), concrete, radius=0.55)
+
+    # Red line just outside the perimeter road.
+    rounded_slab(col, "redline", PAD_L + 2.15, PAD_W + 2.15, 0.025, (0, 0, 0.135), red, radius=1.0)
+    rounded_slab(col, "redcut", PAD_L + 1.95, PAD_W + 1.95, 0.03, (0, 0, 0.136), berm, radius=0.92)
+
+    # U-turn on the north edge, east of the pipe bridge, toward the building compound.
+    cyl(col, "uturn_outer", 0.82, 0.06, (2.95, PAD_W / 2 + 0.55, 0.16), asphalt, segs=24)
+    box(col, "uturn_neck", (1.5, 0.5, 0.06), (3.75, PAD_W / 2 + 0.12, 0.14), asphalt)
+    cyl(col, "uturn_island", 0.36, 0.07, (2.95, PAD_W / 2 + 0.55, 0.175), gravel, segs=20)
+
+    # Main pipe rack spine, slightly north of pad centre.
+    rack_y = 0.35
+    pipes = ((0.045, galv), (0.04, galv), (0.035, grey), (0.04, galv), (0.03, red), (0.035, galv), (0.03, grey), (0.028, galv))
+    rack_bay(col, "rack_main", -4.7, rack_y, 1.15, 9.3, 0.85, pipes, axis="X")
+    stairs(col, "rack_st1", -2.2, rack_y - 0.7, PAD_H, 1.15, yellow)
+    stairs(col, "rack_st2", 1.4, rack_y - 0.7, PAD_H, 1.15, yellow)
+
+    # West branch: south along the west edge, then east, then out across the south road.
+    rack_bay(col, "rack_br_w", -4.7, -3.15, 1.05, 3.5, 0.7, pipes[:6], axis="Y")
+    rack_bay(col, "rack_br_s", -4.7, -3.15, 1.05, 2.4, 0.7, pipes[:6], axis="X")
+    cyl(col, "rack_exit", 0.06, 1.6, (-2.3, -PAD_W / 2 - 0.55, 0.28), galv, axis="Y", segs=8)
+
+    # Three white roofed units, north of the rack, west half.
+    for i, x in enumerate((-3.5, -2.15, -0.8)):
+        white_unit(col, f"wu{i}", x, 2.15)
+
+    # Three process trains, north of the rack, centre-east.
+    for i, x in enumerate((0.7, 1.85, 3.0)):
+        process_train(col, f"tr{i}", x, 2.05)
+
+    # Fin fans south of the rack.
+    finfan(col, "ff_sq", -3.15, -1.55, 4, 6, elevated=False)
+    finfan(col, "ff_lg", 1.55, -1.7, 4, 8, elevated=True)
+
+    # One large horizontal vessel beside the long cooler bank.
+    h_vessel(col, 3.55, -1.55)
+
+    # Two tall columns along the rack.
+    column_lattice(col, -0.15, -0.55, 4.15)
+    column_plain(col, 0.85, -0.35, 4.85)
+
+    # Three blue skids, east side.
+    for i, x in enumerate((3.15, 3.95, 4.75)):
+        blue_skid(col, f"sk{i}", x, -0.15)
+
+    # Lower-left approximate rows: one blue skid, 6 small cylinders, two yellow skids.
+    blue_skid(col, "ll_blue", -3.6, -2.85)
+    for i in range(6):
+        cyl(col, f"ll_cyl{i}", 0.08, 0.85, (-2.55 + i * 0.2, -2.9, PAD_H + 0.16), grey, axis="Y", segs=10)
+    for i, x in enumerate((-1.3, -0.55)):
+        box(col, f"ll_ysk{i}", (0.55, 0.7, 0.08), (x, -2.85, PAD_H), yellow)
+        box(col, f"ll_yeq{i}", (0.35, 0.4, 0.28), (x, -2.85, PAD_H + 0.08), blue)
+
+    # Generic small sheds.
+    shed(col, "shed1", 4.6, 2.4, 0.5, 0.38)
+    shed(col, "shed2", -4.7, 2.5, 0.42, 0.32)
+    shed(col, "shed3", 4.5, -2.9, 0.4, 0.3)
+    shed(col, "shed4", 0.2, -3.05, 0.36, 0.28)
+
+    # Pipe bridge north to the building compound.
+    rack_bay(col, "bridge", 0.15, PAD_W / 2 + 0.15, 1.2, 2.5, 0.7, pipes[:5], axis="Y")
+    stairs(col, "br_st1", 0.7, PAD_W / 2 + 0.7, PAD_H, 1.2, yellow)
+    stairs(col, "br_st2", 0.7, PAD_W / 2 + 1.7, PAD_H, 1.2, yellow)
+    box(col, "bridge_red", (0.35, 0.2, 0.25), (0.15, PAD_W / 2 + 0.2, 1.15), red)
+
+    # Building compound, north, approximate. Kept close so the site still clears CPF-1.
+    by = 6.55
+    box(col, "bldg_ground", (8.2, 2.5, 0.06), (0.2, by, 0.0), sand)
+    box(col, "bldg_wall_n", (8.2, 0.1, 0.45), (0.2, by + 1.2, 0.0), wallc)
+    box(col, "bldg_wall_s", (8.2, 0.1, 0.45), (0.2, by - 1.2, 0.0), wallc)
+    box(col, "bldg_wall_w", (0.1, 2.5, 0.45), (0.2 - 4.05, by, 0.0), wallc)
+    box(col, "bldg_wall_e", (0.1, 2.5, 0.45), (0.2 + 4.05, by, 0.0), wallc)
+    cyl(col, "lawn", 0.7, 0.05, (-1.3, by + 0.15, 0.06), lawn, segs=20)
+    for i, (x, y, sx, sy) in enumerate(
+        (
+            (-2.8, by - 0.7, 1.5, 0.8),
+            (-0.9, by - 0.85, 1.3, 0.7),
+            (1.3, by - 0.6, 1.7, 0.9),
+            (3.1, by + 0.5, 1.2, 0.7),
+            (-3.0, by + 0.85, 1.1, 0.55),
+        )
+    ):
+        box(col, f"bldg{i}", (sx, sy, 0.55), (x, y, 0.06), cabin)
+        box(col, f"bldg{i}r", (sx + 0.06, sy + 0.06, 0.05), (x, y, 0.61), white)
+    for i in range(5):
+        box(col, f"cabin{i}", (0.7, 0.32, 0.32), (0.4 + i * 0.78, by + 0.85, 0.06), white)
+
+    # Flare pit, south.
+    fy = -5.55
+    box(col, "flare_berm", (4.2, 2.7, 0.18), (0.3, fy, 0.0), berm)
+    box(col, "flare_wall_n", (3.4, 0.12, 0.7), (0.3, fy + 1.05, 0.1), wallc)
+    box(col, "flare_wall_s", (3.4, 0.12, 0.7), (0.3, fy - 1.05, 0.1), wallc)
+    box(col, "flare_wall_w", (0.12, 2.2, 0.7), (0.3 - 1.65, fy, 0.1), wallc)
+    box(col, "flare_wall_e", (0.12, 2.2, 0.7), (0.3 + 1.65, fy, 0.1), wallc)
+    box(col, "flare_floor", (3.1, 1.9, 0.06), (0.3, fy, 0.08), concrete)
+    cyl(col, "flare_stack", 0.09, 4.6, (0.3, fy, 0.1 + 2.3), grey, segs=12)
+    box(col, "flare_ladder", (0.04, 0.1, 4.2), (0.42, fy, 0.2), steel)
+    for i in range(4):
+        cyl(col, f"flare_pf{i}", 0.16, 0.03, (0.3, fy, 1.0 + i * 0.9), yellow, segs=10)
+    for i, x in enumerate((-0.6, 0.3, 1.2)):
+        box(col, f"flare_tr{i}", (0.06, 0.06, 0.45), (x, fy + 0.7, 0.1), steel)
+    cyl(col, "flare_pipe", 0.04, 2.2, (0.3, fy + 0.7, 0.55), galv, axis="X", segs=8)
+
+    # Vent stack enclosure, southwest, approximate.
+    vx, vy = -5.35, -5.25
+    box(col, "vent_wall_n", (2.2, 0.1, 0.55), (vx, vy + 0.9, 0.05), wallc)
+    box(col, "vent_wall_s", (2.2, 0.1, 0.55), (vx, vy - 0.9, 0.05), wallc)
+    box(col, "vent_wall_w", (0.1, 1.9, 0.55), (vx - 1.05, vy, 0.05), wallc)
+    box(col, "vent_wall_e", (0.1, 1.9, 0.55), (vx + 1.05, vy, 0.05), wallc)
+    box(col, "vent_floor", (1.9, 1.6, 0.05), (vx, vy, 0.05), concrete)
+    cyl(col, "vent_stack", 0.12, 3.6, (vx, vy, 0.08 + 1.8), grey, segs=14)
+    sphere(col, "vent_top", 0.12, (vx, vy, 0.08 + 3.6), grey, segs=12)
+    box(col, "vent_ladder", (0.04, 0.08, 3.3), (vx + 0.16, vy, 0.1), steel)
+    cyl(col, "vent_corr", 0.04, 2.0, (vx + 1.6, vy + 1.3, 0.22), galv, axis="X", segs=8)
+
+    # Light masts at pad corners.
+    for i, (x, y) in enumerate(((-5.1, -3.3), (5.1, -3.3), (-5.1, 3.3), (5.1, 3.3))):
+        light_mast(col, f"mast{i}", x, y)
+
+    # Emissive nodes. Pivots for flames sit at the flame base.
+    emit_warm = mat("Emit_Warm", "#ffd2a0", 0.4, 0.0, emit="#ffd2a0", emit_str=3.0)
+    emit_white = mat("Emit_White", "#e6f2ff", 0.4, 0.0, emit="#e6f2ff", emit_str=3.0)
+    emit_sodium = mat("Emit_Sodium", "#ffae52", 0.4, 0.0, emit="#ffae52", emit_str=3.5)
+    emit_red = mat("Emit_Red", "#ff3333", 0.4, 0.0, emit="#ff3333", emit_str=5.0)
+    emit_core = mat("Emit_FlameCore", "#ff7a1a", 0.4, 0.0, emit="#ff7a1a", emit_str=6.0, alpha=0.9)
+    emit_tip = mat("Emit_FlameTip", "#ffe2a0", 0.4, 0.0, emit="#ffe2a0", emit_str=8.0, alpha=0.9)
+    emit_pilot = mat("Emit_Pilot", "#ff8a3a", 0.4, 0.0, emit="#ff8a3a", emit_str=5.0)
+
+    gas = []
+    for i, x in enumerate((-3.5, -2.15, -0.8, 0.7, 1.85, 3.0)):
+        gas.append(sphere(col, f"gas{i}", 0.045, (x, 1.55, 1.35), emit_warm, segs=8))
+    mast_lights = []
+    sodium = []
+    for i, (x, y) in enumerate(((-5.1, -3.3), (5.1, -3.3), (-5.1, 3.3), (5.1, 3.3))):
+        mast_lights.append(box(col, f"ml{i}", (0.12, 0.08, 0.05), (x, y, PAD_H + 2.12), emit_white))
+        sodium.append(box(col, f"sl{i}", (0.1, 0.06, 0.04), (x, y, PAD_H + 2.05), emit_sodium))
+    aviation = [
+        sphere(col, "av0", 0.04, (0.85, -0.35, PAD_H + 4.95), emit_red, segs=8),
+        sphere(col, "av1", 0.04, (0.3, fy, 4.75), emit_red, segs=8),
+    ]
+
+    core = cone(col, "Flame_Core", 0.16, 0.02, 0.7, (0.3, fy, 4.7 + 0.35), emit_core, segs=10)
+    tip = cone(col, "Flame_Tip", 0.09, 0.01, 0.45, (0.3, fy, 5.15 + 0.22), emit_tip, segs=10)
+    set_origin_bottom(core)
+    set_origin_bottom(tip)
+    pilot = sphere(col, "Pilot", 0.035, (0.42, fy, 4.62), emit_pilot, segs=8)
+
+    def join_named(name, objects, material):
+        objects = [o for o in objects if o is not None]
+        bpy.ops.object.select_all(action="DESELECT")
+        for o in objects:
+            o.select_set(True)
+        bpy.context.view_layer.objects.active = objects[0]
+        if len(objects) > 1:
+            bpy.ops.object.join()
+        ob = bpy.context.active_object
+        ob.name = name
+        ob.data.name = name
+        if ob.data.materials:
+            ob.data.materials[0] = material
+        else:
+            ob.data.materials.append(material)
+        return ob
+
+    gas_ob = join_named("GasLights", gas, emit_warm)
+    mast_ob = join_named("MastLights", mast_lights, emit_white)
+    sod_ob = join_named("SodiumLights", sodium, emit_sodium)
+    av_ob = join_named("AviationLights", aviation, emit_red)
+
+    # Join remaining body meshes.
+    keep = {root, gas_ob, mast_ob, sod_ob, av_ob, core, tip, pilot}
+    body = [o for o in col.objects if o.type == "MESH" and o not in keep]
+    bpy.ops.object.select_all(action="DESELECT")
+    for o in body:
+        o.select_set(True)
+    bpy.context.view_layer.objects.active = body[0]
+    bpy.ops.object.join()
+    body_ob = bpy.context.active_object
+    body_ob.name = "ag25_Body"
+    body_ob.data.name = "ag25_Body"
+
+    for o in (body_ob, gas_ob, mast_ob, sod_ob, av_ob, core, tip, pilot):
+        o.parent = root
+
+    # Bake transforms, then shift every mesh so the origin is the base centre.
+    bpy.context.view_layer.update()
+    meshes = [o for o in col.objects if o.type == "MESH"]
+    for o in meshes:
+        o.parent = None
+    bpy.ops.object.select_all(action="DESELECT")
+    for o in meshes:
+        o.select_set(True)
+        bpy.context.view_layer.objects.active = o
+        bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+        o.select_set(False)
+    xs, ys, zs = [], [], []
+    for o in meshes:
+        for v in o.data.vertices:
+            xs.append(v.co.x)
+            ys.append(v.co.y)
+            zs.append(v.co.z)
+    cx = (min(xs) + max(xs)) / 2
+    cy = (min(ys) + max(ys)) / 2
+    min_z = min(zs)
+    for o in meshes:
+        for v in o.data.vertices:
+            v.co.x -= cx
+            v.co.y -= cy
+            v.co.z -= min_z
+        o.data.update()
+        o.location = (0, 0, 0)
+        o.parent = root
+    # Flame flicker scales these nodes in Y, so the pivot must stay at the flame base.
+    for flame_name in ("Flame_Core", "Flame_Tip"):
+        fo = bpy.data.objects.get(flame_name)
+        if not fo or not fo.data.vertices:
+            continue
+        fx = sum(v.co.x for v in fo.data.vertices) / len(fo.data.vertices)
+        fy = sum(v.co.y for v in fo.data.vertices) / len(fo.data.vertices)
+        fz = min(v.co.z for v in fo.data.vertices)
+        for v in fo.data.vertices:
+            v.co.x -= fx
+            v.co.y -= fy
+            v.co.z -= fz
+        fo.data.update()
+        fo.location = (fx, fy, fz)
+    root.location = (0, 0, 0)
+
+    # RT-36 sits just south of the surveyed AG-25 centre. Keep the site depth
+    # inside the old clearance so the well stays outside the model box.
+    depth = max(ys) - min(ys)
+    width = max(xs) - min(xs)
+    fit = min(1.0, 8.4 / depth, 12.2 / width)
+    if fit < 0.999:
+        for o in col.objects:
+            if o.type != "MESH":
+                continue
+            for v in o.data.vertices:
+                v.co.x *= fit
+                v.co.y *= fit
+            o.data.update()
+            o.location.x *= fit
+            o.location.y *= fit
+        xs = [x * fit for x in xs]
+        ys = [y * fit for y in ys]
+
+    return col, dict(
+        size=(max(xs) - min(xs), max(zs) - min(zs), max(ys) - min(ys)),
+        fit=fit,
+        nodes=sorted(o.name for o in col.objects),
+    )
+
+
+def export(col):
+    for o in bpy.context.view_layer.objects:
+        o.select_set(False)
+    for o in col.objects:
+        o.select_set(True)
+    path = os.path.join(RAW, "ag25.glb")
+    bpy.ops.export_scene.gltf(
+        filepath=path,
+        export_format="GLB",
+        use_selection=True,
+        export_apply=True,
+        export_yup=True,
+        export_tangents=False,
+        export_image_format="WEBP",
+        export_materials="EXPORT",
+        export_extras=False,
+        export_cameras=False,
+        export_lights=False,
+    )
+    return path
+
+
+def preview(col):
+    for eng in ("BLENDER_EEVEE", "BLENDER_EEVEE_NEXT"):
+        try:
+            scene.render.engine = eng
+            break
+        except TypeError:
+            continue
+    scene.render.resolution_x, scene.render.resolution_y = 960, 720
+    scene.render.image_settings.file_format = "PNG"
+    world = bpy.data.worlds.new("NavyNight")
+    world.use_nodes = True
+    world.node_tree.nodes["Background"].inputs["Color"].default_value = rgba("#0a0b10")
+    world.node_tree.nodes["Background"].inputs["Strength"].default_value = 1.0
+    scene.world = world
+    sun = bpy.data.lights.new("Moon", "SUN")
+    sun.energy = 1.6
+    sun.color = srgb("#b9cdf0")
+    sun_ob = bpy.data.objects.new("Moon", sun)
+    sun_ob.rotation_euler = (math.radians(55), 0, math.radians(30))
+    scene.collection.objects.link(sun_ob)
+    cam = bpy.data.cameras.new("PreviewCam")
+    cam.lens = 40
+    cam_ob = bpy.data.objects.new("PreviewCam", cam)
+    scene.collection.objects.link(cam_ob)
+    scene.camera = cam_ob
+    cam_ob.location = (11.2, -12.4, 8.6)
+    cam_ob.rotation_euler = (math.radians(58), 0, math.radians(42))
+    path = os.path.join(PREV, "ag25.png")
+    scene.render.filepath = path
+    bpy.ops.render.render(write_still=True)
+    # Overhead preview for the side-by-side with the drone master.
+    cam_ob.location = (0.0, 0.0, 22.0)
+    cam_ob.rotation_euler = (0.0, 0.0, 0.0)
+    cam.type = "ORTHO"
+    cam.ortho_scale = 16.8
+    over = os.path.join(PREV, "ag25_overhead.png")
+    scene.render.filepath = over
+    bpy.ops.render.render(write_still=True)
+    return path, over
+
+
+col, info = build()
+glb = export(col)
+print("EXPORTED", glb, os.path.getsize(glb), "size", info["size"], "nodes", info["nodes"], flush=True)
+try:
+    preview(col)
+except Exception as e:
+    print("PREVIEW_FAIL", e, flush=True)
+print("DONE", flush=True)

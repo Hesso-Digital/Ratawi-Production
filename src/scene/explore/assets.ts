@@ -174,7 +174,7 @@ export const FACILITY_ASSETS: InspectAsset[] = [
     radius: 6 * FACILITY_MODEL_SCALE,
     hit: { type: 'box', size: [...AG25_MODEL_SIZE] },
     // From the south-west so CPF-1 stands behind AG-25, not in front of it.
-    view: frameFrom([ag25Center[0], ag25Center[1] + 0.6, ag25Center[2]], 10, 30, 35),
+    view: frameFrom([ag25Center[0], ag25Center[1] + 0.6, ag25Center[2]], 7.5, 30, 35),
     status: (s) =>
       gasOperating(s)
         ? { label: 'Operating', tone: 'gas' }
