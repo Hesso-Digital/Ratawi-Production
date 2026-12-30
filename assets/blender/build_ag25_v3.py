@@ -234,29 +234,39 @@ def rack_bay(col, prefix, x, y, z, length, width, pipes, axis="X"):
     steel = mat("SteelDark", "#4b5157", 0.5, 0.55)
     galv = mat("Galv", "#b7bec4", 0.38, 0.85)
     yellow = mat("RailYellow", "#d4a017", 0.45, 0.15)
-    n = max(2, int(length / 1.15) + 1)
+    n = max(3, int(length / 0.85) + 1)
     for i in range(n):
         t = i / (n - 1)
         if axis == "X":
             px, py = x + t * length, y
-            box(col, f"{prefix}_legL{i}", (0.08, 0.08, z), (px, py - width / 2, 0), steel)
-            box(col, f"{prefix}_legR{i}", (0.08, 0.08, z), (px, py + width / 2, 0), steel)
-            box(col, f"{prefix}_beam{i}", (0.08, width, 0.08), (px, py, z), steel)
+            for s, tag in ((-1, "L"), (1, "R")):
+                box(col, f"{prefix}_leg{tag}{i}", (0.07, 0.07, z), (px, py + s * width / 2, 0), steel)
+                box(col, f"{prefix}_foot{tag}{i}", (0.16, 0.16, 0.06), (px, py + s * width / 2, 0), steel)
+                box(col, f"{prefix}_knee{tag}{i}", (0.04, 0.22, 0.04), (px, py + s * (width / 2 - 0.12), z - 0.18), steel)
+            box(col, f"{prefix}_beam{i}", (0.08, width + 0.08, 0.08), (px, py, z), steel)
+            box(col, f"{prefix}_brace{i}", (0.035, width * 0.72, 0.035), (px, py, z * 0.48), steel)
         else:
             px, py = x, y + t * length
-            box(col, f"{prefix}_legL{i}", (0.08, 0.08, z), (px - width / 2, py, 0), steel)
-            box(col, f"{prefix}_legR{i}", (0.08, 0.08, z), (px + width / 2, py, 0), steel)
-            box(col, f"{prefix}_beam{i}", (width, 0.08, 0.08), (px, py, z), steel)
+            for s, tag in ((-1, "L"), (1, "R")):
+                box(col, f"{prefix}_leg{tag}{i}", (0.07, 0.07, z), (px + s * width / 2, py, 0), steel)
+                box(col, f"{prefix}_foot{tag}{i}", (0.16, 0.16, 0.06), (px + s * width / 2, py, 0), steel)
+            box(col, f"{prefix}_beam{i}", (width + 0.08, 0.08, 0.08), (px, py, z), steel)
     for k, (pr, pmat) in enumerate(pipes):
-        off = -width / 2 + 0.12 + k * ((width - 0.24) / max(1, len(pipes) - 1))
+        off = -width / 2 + 0.1 + k * ((width - 0.2) / max(1, len(pipes) - 1))
         if axis == "X":
-            cyl(col, f"{prefix}_p{k}", pr, length, (x + length / 2, y + off, z + 0.08 + pr), pmat, axis="X", segs=8)
+            cyl(col, f"{prefix}_p{k}", pr, length, (x + length / 2, y + off, z + 0.08 + pr), pmat, axis="X", segs=10)
+            cyl(col, f"{prefix}_p2{k}", pr * 0.75, length, (x + length / 2, y + off, z + 0.28 + pr), pmat, axis="X", segs=8)
         else:
-            cyl(col, f"{prefix}_p{k}", pr, length, (x + off, y + length / 2, z + 0.08 + pr), pmat, axis="Y", segs=8)
+            cyl(col, f"{prefix}_p{k}", pr, length, (x + off, y + length / 2, z + 0.08 + pr), pmat, axis="Y", segs=10)
     if axis == "X":
-        rail_run(col, prefix + "_yr", x, x + length, y - width / 2 - 0.06, z + 0.32, yellow, posts=max(3, n))
+        rail_run(col, prefix + "_yr", x, x + length, y - width / 2 - 0.08, z + 0.34, yellow, posts=max(4, n))
+        rail_run(col, prefix + "_yl", x, x + length, y + width / 2 + 0.08, z + 0.34, yellow, posts=max(4, n))
+        for i, t in enumerate((0.18, 0.5, 0.82)):
+            cx = x + length * t
+            box(col, f"{prefix}_xing{i}", (0.22, width + 0.28, 0.04), (cx, y, z + 0.36), yellow)
     else:
-        box(col, prefix + "_yr", (0.03, length, 0.03), (x - width / 2 - 0.06, y + length / 2, z + 0.32), yellow)
+        box(col, prefix + "_yr", (0.03, length, 0.03), (x - width / 2 - 0.08, y + length / 2, z + 0.34), yellow)
+        box(col, prefix + "_yl", (0.03, length, 0.03), (x + width / 2 + 0.08, y + length / 2, z + 0.34), yellow)
 
 
 def finfan(col, prefix, x, y, nx, ny, elevated):
@@ -265,29 +275,28 @@ def finfan(col, prefix, x, y, nx, ny, elevated):
     louvre = mat("Louvre", "#8d959c", 0.42, 0.7)
     cell_x, cell_y = 0.28, 0.32
     sx, sy = nx * cell_x, ny * cell_y
-    z0 = 0.72 if elevated else 0.28
-    if elevated:
-        for ix in (0, nx):
-            for iy in (0, ny // 2, ny):
-                px = x - sx / 2 + ix * cell_x
-                py = y - sy / 2 + iy * cell_y
-                box(col, f"{prefix}_leg{ix}_{iy}", (0.05, 0.05, z0), (px, py, 0.12), dark)
-                if iy < ny:
-                    box(col, f"{prefix}_br{ix}_{iy}", (0.03, cell_y * 0.7, 0.03), (px, py + cell_y * 0.35, z0 * 0.45), dark)
-    box(col, prefix + "_deck", (sx + 0.08, sy + 0.08, 0.08), (x, y, z0), galv)
+    z0 = 0.78 if elevated else 0.34
+    for ix in range(nx + 1):
+        for iy in (0, ny):
+            px = x - sx / 2 + ix * cell_x
+            py = y - sy / 2 + iy * cell_y
+            box(col, f"{prefix}_leg{ix}_{iy}", (0.045, 0.045, z0), (px, py, 0.12), dark)
+            box(col, f"{prefix}_ft{ix}_{iy}", (0.1, 0.1, 0.04), (px, py, 0.12), dark)
+    for iy in range(ny):
+        py = y - sy / 2 + (iy + 0.5) * cell_y
+        box(col, f"{prefix}_brL{iy}", (0.03, cell_y * 0.65, 0.03), (x - sx / 2, py, z0 * 0.5), dark)
+        box(col, f"{prefix}_brR{iy}", (0.03, cell_y * 0.65, 0.03), (x + sx / 2, py, z0 * 0.5), dark)
+    box(col, prefix + "_deck", (sx + 0.1, sy + 0.1, 0.07), (x, y, z0), galv)
+    cyl(col, prefix + "_hdrA", 0.035, sy, (x - sx / 2 - 0.04, y, z0 + 0.02), galv, axis="Y", segs=8)
+    cyl(col, prefix + "_hdrB", 0.035, sy, (x + sx / 2 + 0.04, y, z0 + 0.02), galv, axis="Y", segs=8)
     for i in range(nx):
         for j in range(ny):
             cx = x - sx / 2 + (i + 0.5) * cell_x
             cy = y - sy / 2 + (j + 0.5) * cell_y
-            box(col, f"{prefix}_c{i}_{j}", (cell_x - 0.04, cell_y - 0.04, 0.05), (cx, cy, z0 + 0.08), louvre)
-            for k in range(3):
-                box(
-                    col,
-                    f"{prefix}_l{i}_{j}_{k}",
-                    (cell_x - 0.08, 0.015, 0.02),
-                    (cx, cy - 0.08 + k * 0.08, z0 + 0.12),
-                    dark,
-                )
+            box(col, f"{prefix}_c{i}_{j}", (cell_x - 0.035, cell_y - 0.035, 0.045), (cx, cy, z0 + 0.07), louvre)
+            for k in range(4):
+                box(col, f"{prefix}_l{i}_{j}_{k}", (cell_x - 0.07, 0.012, 0.016), (cx, cy - 0.1 + k * 0.065, z0 + 0.11), dark)
+            cyl(col, f"{prefix}_fan{i}_{j}", 0.07, 0.02, (cx, cy, z0 - 0.02), dark, segs=10)
 
 
 def column_plain(col, x, y, h):
@@ -315,8 +324,12 @@ def column_lattice(col, x, y, h):
     for zh in (0.8, 1.8, 2.8, 3.6):
         if zh < h:
             box(col, f"col_lat_bx{zh}", (s * 2, 0.04, 0.04), (x, y - s, PAD_H + zh), steel)
+            box(col, f"col_lat_bx2{zh}", (s * 2, 0.04, 0.04), (x, y + s, PAD_H + zh), steel)
             box(col, f"col_lat_by{zh}", (0.04, s * 2, 0.04), (x - s, y, PAD_H + zh), steel)
+            box(col, f"col_lat_by2{zh}", (0.04, s * 2, 0.04), (x + s, y, PAD_H + zh), steel)
             box(col, f"col_lat_plat{zh}", (s * 2 + 0.1, s * 2 + 0.1, 0.03), (x, y, PAD_H + zh), yellow)
+            pipe(col, f"col_lat_d1{zh}", (x - s, y - s, PAD_H + zh), (x + s, y + s, PAD_H + min(h, zh + 0.9)), 0.015, steel, segs=5)
+            pipe(col, f"col_lat_d2{zh}", (x + s, y - s, PAD_H + zh), (x - s, y + s, PAD_H + min(h, zh + 0.9)), 0.015, steel, segs=5)
 
 
 def white_unit(col, prefix, x, y):
@@ -330,9 +343,11 @@ def white_unit(col, prefix, x, y):
     box(col, prefix + "_body", (0.62, 1.15, 0.85), (x, y, PAD_H + 0.7), wall)
     box(col, prefix + "_roof", (0.68, 1.22, 0.08), (x, y, PAD_H + 1.55), white)
     box(col, prefix + "_seam", (0.03, 1.22, 0.03), (x, y, PAD_H + 1.62), wall)
-    for i in range(7):
-        box(col, f"{prefix}_rib{i}", (0.68, 0.03, 0.025), (x, y - 0.5 + i * 0.16, PAD_H + 1.62), white)
-    box(col, prefix + "_red", (0.7, 0.04, 0.04), (x, y - 0.78, PAD_H + 0.95), red)
+    for i in range(12):
+        box(col, f"{prefix}_rib{i}", (0.68, 0.025, 0.02), (x, y - 0.52 + i * 0.095, PAD_H + 1.62), white)
+    box(col, prefix + "_red", (0.55, 0.035, 0.035), (x, y - 0.72, PAD_H + 0.95), red)
+    cyl(col, prefix + "_drop", 0.03, 0.7, (x + 0.18, y - 0.85, PAD_H + 0.7), galv := mat("Galv", "#b7bec4", 0.38, 0.85), segs=8)
+    cyl(col, prefix + "_run", 0.03, 0.9, (x + 0.18, y - 1.25, PAD_H + 0.42), mat("PipeRed", "#a33a32", 0.45, 0.2), axis="Y", segs=8)
 
 
 def process_train(col, prefix, x, y):
@@ -341,22 +356,31 @@ def process_train(col, prefix, x, y):
     white = mat("PaintWhite", "#d5d8da", 0.46, 0.12)
     red = mat("PipeRed", "#a33a32", 0.45, 0.2)
     yellow = mat("RailYellow", "#d4a017", 0.45, 0.15)
-    box(col, prefix + "_skid", (0.85, 1.55, 0.08), (x, y, PAD_H), dark)
-    box(col, prefix + "_top", (0.55, 0.4, 0.45), (x, y + 0.5, PAD_H + 0.08), dark)
-    cyl(col, prefix + "_v1", 0.12, 0.7, (x - 0.18, y - 0.15, PAD_H + 0.43), blue, segs=12)
-    cyl(col, prefix + "_v2", 0.1, 0.55, (x + 0.18, y - 0.2, PAD_H + 0.35), white, segs=12)
-    box(col, prefix + "_red", (0.7, 0.04, 0.04), (x, y + 0.05, PAD_H + 0.55), red)
-    stairs(col, prefix, x + 0.38, y - 0.7, PAD_H, PAD_H + 0.7, yellow, along="Y")
+    box(col, prefix + "_skid", (0.9, 1.7, 0.08), (x, y, PAD_H), dark)
+    box(col, prefix + "_top", (0.62, 0.42, 0.38), (x, y + 0.58, PAD_H + 0.08), dark)
+    box(col, prefix + "_deck", (0.78, 0.7, 0.03), (x, y + 0.15, PAD_H + 0.42), mat("Galv", "#b7bec4", 0.38, 0.85))
+    for i, dx in enumerate((-0.22, 0.0, 0.22)):
+        cyl(col, f"{prefix}_v{i}", 0.09, 0.62, (x + dx, y - 0.28, PAD_H + 0.4), blue if i != 1 else white, segs=12)
+        cyl(col, f"{prefix}_noz{i}", 0.03, 0.22, (x + dx, y - 0.28, PAD_H + 0.78), white, segs=8)
+    for i, yy in enumerate((-0.05, 0.12, 0.28)):
+        box(col, f"{prefix}_red{i}", (0.72, 0.03, 0.03), (x, y + yy, PAD_H + 0.58), red)
+    cyl(col, prefix + "_hdr", 0.035, 1.2, (x - 0.38, y, PAD_H + 0.5), mat("Galv", "#b7bec4", 0.38, 0.85), axis="Y", segs=8)
+    stairs(col, prefix, x + 0.4, y - 0.78, PAD_H, PAD_H + 0.55, yellow, along="Y")
+    box(col, prefix + "_rail", (0.7, 0.03, 0.03), (x, y + 0.15, PAD_H + 0.62), yellow)
 
 
 def blue_skid(col, prefix, x, y):
     pad = mat("Concrete", "#8a8478", 0.88, 0.0)
     blue = mat("EquipBlue", "#1f4f86", 0.4, 0.3)
     grey = mat("Galv", "#b7bec4", 0.38, 0.85)
-    box(col, prefix + "_pad", (0.7, 1.7, 0.08), (x, y, PAD_H), pad)
-    cyl(col, prefix + "_unit", 0.16, 1.15, (x, y, PAD_H + 0.28), blue, axis="Y", segs=14)
-    cyl(col, prefix + "_pipe", 0.05, 1.3, (x + 0.22, y, PAD_H + 0.42), grey, axis="Y", segs=8)
-    box(col, prefix + "_plat", (0.28, 0.28, 0.03), (x - 0.18, y + 0.55, PAD_H + 0.45), grey)
+    box(col, prefix + "_pad", (0.62, 1.45, 0.08), (x, y, PAD_H), pad)
+    cyl(col, prefix + "_unit", 0.15, 1.05, (x, y, PAD_H + 0.28), blue, axis="Y", segs=14)
+    sphere(col, prefix + "_capA", 0.15, (x, y - 0.52, PAD_H + 0.28), blue, segs=10)
+    sphere(col, prefix + "_capB", 0.15, (x, y + 0.52, PAD_H + 0.28), blue, segs=10)
+    cyl(col, prefix + "_pipe", 0.04, 1.15, (x + 0.2, y, PAD_H + 0.4), grey, axis="Y", segs=8)
+    cyl(col, prefix + "_riser", 0.03, 0.35, (x + 0.2, y + 0.4, PAD_H + 0.4), grey, segs=8)
+    box(col, prefix + "_plat", (0.26, 0.26, 0.03), (x - 0.16, y + 0.48, PAD_H + 0.42), grey)
+    box(col, prefix + "_rail", (0.26, 0.03, 0.03), (x - 0.16, y + 0.6, PAD_H + 0.58), mat("RailYellow", "#d4a017", 0.45, 0.15))
 
 
 def h_vessel(col, x, y):
@@ -365,8 +389,12 @@ def h_vessel(col, x, y):
     cyl(col, "h_vessel", 0.28, 1.7, (x, y, PAD_H + 0.55), grey, axis="Y", segs=16)
     sphere(col, "h_vessel_a", 0.28, (x, y - 0.85, PAD_H + 0.55), grey, segs=12)
     sphere(col, "h_vessel_b", 0.28, (x, y + 0.85, PAD_H + 0.55), grey, segs=12)
-    for sy in (-0.5, 0.5):
-        box(col, f"h_saddle{sy}", (0.4, 0.12, 0.28), (x, y + sy, PAD_H), steel)
+    for sy in (-0.55, 0.55):
+        box(col, f"h_saddle{sy}", (0.46, 0.14, 0.32), (x, y + sy, PAD_H), steel)
+        box(col, f"h_foot{sy}", (0.56, 0.22, 0.06), (x, y + sy, PAD_H), steel)
+    cyl(col, "h_noz", 0.05, 0.28, (x + 0.28, y, PAD_H + 0.7), grey, axis="X", segs=8)
+    cyl(col, "h_pipe", 0.04, 1.1, (x + 0.7, y, PAD_H + 0.7), mat("Galv", "#b7bec4", 0.38, 0.85), axis="X", segs=8)
+    cyl(col, "h_drop", 0.04, 0.45, (x, y + 0.95, PAD_H + 0.55), grey, segs=8)
 
 
 def shed(col, prefix, x, y, sx=0.45, sy=0.35):
@@ -378,8 +406,10 @@ def shed(col, prefix, x, y, sx=0.45, sy=0.35):
 
 def light_mast(col, prefix, x, y, h=2.1):
     steel = mat("SteelDark", "#4b5157", 0.5, 0.55)
-    box(col, prefix, (0.06, 0.06, h), (x, y, PAD_H), steel)
-    box(col, prefix + "_head", (0.16, 0.1, 0.06), (x, y, PAD_H + h), steel)
+    box(col, prefix + "_base", (0.22, 0.22, 0.08), (x, y, PAD_H), steel)
+    box(col, prefix, (0.07, 0.07, h), (x, y, PAD_H + 0.08), steel)
+    box(col, prefix + "_head", (0.18, 0.12, 0.06), (x, y, PAD_H + h), steel)
+    box(col, prefix + "_arm", (0.28, 0.04, 0.04), (x, y, PAD_H + h - 0.08), steel)
 
 
 def set_origin_bottom(ob):
@@ -400,7 +430,7 @@ def build():
 
     concrete = mat("Concrete", "#6e6a62", 0.88, 0.0)
     apply_concrete_map(concrete)
-    asphalt = mat("Asphalt", "#3a3d40", 0.82, 0.0)
+    asphalt = mat("Asphalt", "#1b1d20", 0.86, 0.0)
     sand = mat("Sand", "#8d7b62", 0.92, 0.0)
     berm = mat("Berm", "#9a8f7c", 0.9, 0.0)
     wallc = mat("WallConc", "#b7b1a6", 0.86, 0.0)
@@ -415,8 +445,7 @@ def build():
     steel = mat("SteelDark", "#4b5157", 0.5, 0.55)
     blue = mat("EquipBlue", "#1f4f86", 0.4, 0.3)
 
-    # Tight sand skirt so the site reads on the desert without a huge plate.
-    box(col, "ground", (13.8, 14.6, 0.04), (0.0, 0.1, -0.04), sand)
+    # No oversized sand slab: the terrain and the yellow site outline stay visible around the berms.
 
     # Outer stepped berms around the process compound.
     rounded_slab(col, "berm_outer", PAD_L + 3.3, PAD_W + 3.3, 0.16, (0, 0, 0.0), berm, radius=1.15)
@@ -431,13 +460,17 @@ def build():
     rounded_slab(col, "redcut", PAD_L + 1.95, PAD_W + 1.95, 0.03, (0, 0, 0.136), berm, radius=0.92)
 
     # U-turn on the north edge, near the pad centreline, toward the building compound.
-    cyl(col, "uturn_outer", 0.88, 0.08, (-0.18, PAD_W / 2 + 0.62, 0.20), asphalt, segs=28)
-    box(col, "uturn_neck", (1.5, 0.42, 0.07), (0.75, PAD_W / 2 + 0.22, 0.17), asphalt)
-    cyl(col, "uturn_island", 0.42, 0.09, (-0.18, PAD_W / 2 + 0.62, 0.22), gravel, segs=24)
+    # Berm slabs top out near z=0.30, so the loop sits above them.
+    cyl(col, "uturn_outer", 1.15, 0.08, (-0.15, PAD_W / 2 + 0.95, 0.36), asphalt, segs=32)
+    box(col, "uturn_neck", (1.8, 0.5, 0.07), (0.9, PAD_W / 2 + 0.35, 0.34), asphalt)
+    cyl(col, "uturn_island", 0.55, 0.09, (-0.15, PAD_W / 2 + 0.95, 0.38), gravel, segs=28)
 
     # Main pipe rack spine, slightly north of pad centre.
     rack_y = 1.31
-    pipes = ((0.045, galv), (0.04, galv), (0.035, grey), (0.04, galv), (0.03, red), (0.035, galv), (0.03, grey), (0.028, galv))
+    pipes = (
+        (0.042, galv), (0.036, galv), (0.032, grey), (0.038, galv), (0.028, red),
+        (0.034, galv), (0.03, grey), (0.026, galv), (0.024, red), (0.03, galv),
+    )
     rack_bay(col, "rack_main", -4.7, rack_y, 1.15, 9.3, 0.85, pipes, axis="X")
     stairs(col, "rack_st1", -2.2, rack_y - 0.7, PAD_H, 1.15, yellow)
     stairs(col, "rack_st2", 1.4, rack_y - 0.7, PAD_H, 1.15, yellow)
@@ -469,6 +502,11 @@ def build():
     # Three blue skids east of the long cooler bank and west of the vessel.
     for i, x in enumerate((1.85, 2.25, 2.65)):
         blue_skid(col, f"sk{i}", x, -0.41)
+    # Right end of the rack: repeated small equipment, not extra named counts.
+    for i, x in enumerate((3.55, 4.15, 4.7)):
+        box(col, f"re_sk{i}", (0.42, 0.7, 0.08), (x, 0.55, PAD_H), steel)
+        cyl(col, f"re_v{i}", 0.1, 0.55, (x, 0.55, PAD_H + 0.36), grey, segs=10)
+        cyl(col, f"re_p{i}", 0.025, 0.7, (x, 0.95, PAD_H + 0.55), red, axis="Y", segs=6)
 
     # Lower-left approximate rows: one blue skid, 6 small cylinders, two yellow skids.
     blue_skid(col, "ll_blue", -3.9, -2.60)
@@ -491,7 +529,7 @@ def build():
     box(col, "bridge_red", (0.35, 0.2, 0.25), (-1.70, PAD_W / 2 + 0.2, 1.15), red)
 
     # Building compound, north, approximate. Kept close so the site still clears CPF-1.
-    by = 6.85
+    by = 7.35
     box(col, "bldg_ground", (8.2, 2.5, 0.06), (0.2, by, 0.0), sand)
     box(col, "bldg_wall_n", (8.2, 0.1, 0.45), (0.2, by + 1.2, 0.0), wallc)
     box(col, "bldg_wall_s", (8.2, 0.1, 0.45), (0.2, by - 1.2, 0.0), wallc)
@@ -512,24 +550,25 @@ def build():
     for i in range(5):
         box(col, f"cabin{i}", (0.7, 0.32, 0.32), (0.4 + i * 0.78, by + 0.85, 0.06), white)
 
-    # Flare pit, south.
-    fy = -5.55
-    box(col, "flare_berm", (4.2, 2.7, 0.18), (0.3, fy, 0.0), berm)
-    box(col, "flare_wall_n", (3.4, 0.12, 0.7), (0.3, fy + 1.05, 0.1), wallc)
-    box(col, "flare_wall_s", (3.4, 0.12, 0.7), (0.3, fy - 1.05, 0.1), wallc)
-    box(col, "flare_wall_w", (0.12, 2.2, 0.7), (0.3 - 1.65, fy, 0.1), wallc)
-    box(col, "flare_wall_e", (0.12, 2.2, 0.7), (0.3 + 1.65, fy, 0.1), wallc)
-    box(col, "flare_floor", (3.1, 1.9, 0.06), (0.3, fy, 0.08), concrete)
-    cyl(col, "flare_stack", 0.09, 4.6, (0.3, fy, 0.1 + 2.3), grey, segs=12)
-    box(col, "flare_ladder", (0.04, 0.1, 4.2), (0.42, fy, 0.2), steel)
+    # Flare pit, southwest of the pad, with open ground between it and the perimeter road.
+    fx, fy = -2.35, -6.55
+    box(col, "flare_berm", (3.6, 2.3, 0.16), (fx, fy, 0.0), berm)
+    box(col, "flare_wall_n", (3.0, 0.12, 0.62), (fx, fy + 0.9, 0.1), wallc)
+    box(col, "flare_wall_s", (3.0, 0.12, 0.62), (fx, fy - 0.9, 0.1), wallc)
+    box(col, "flare_wall_w", (0.12, 1.9, 0.62), (fx - 1.45, fy, 0.1), wallc)
+    box(col, "flare_wall_e", (0.12, 1.9, 0.62), (fx + 1.45, fy, 0.1), wallc)
+    box(col, "flare_floor", (2.7, 1.6, 0.06), (fx, fy, 0.08), concrete)
+    cyl(col, "flare_stack", 0.09, 4.6, (fx, fy, 0.1 + 2.3), grey, segs=12)
+    box(col, "flare_ladder", (0.04, 0.1, 4.2), (fx + 0.12, fy, 0.2), steel)
     for i in range(4):
-        cyl(col, f"flare_pf{i}", 0.16, 0.03, (0.3, fy, 1.0 + i * 0.9), yellow, segs=10)
-    for i, x in enumerate((-0.6, 0.3, 1.2)):
-        box(col, f"flare_tr{i}", (0.06, 0.06, 0.45), (x, fy + 0.7, 0.1), steel)
-    cyl(col, "flare_pipe", 0.04, 2.2, (0.3, fy + 0.7, 0.55), galv, axis="X", segs=8)
+        cyl(col, f"flare_pf{i}", 0.16, 0.03, (fx, fy, 1.0 + i * 0.9), yellow, segs=10)
+    for i, x in enumerate((fx - 0.8, fx, fx + 0.8)):
+        box(col, f"flare_tr{i}", (0.06, 0.06, 0.4), (x, fy + 0.55, 0.1), steel)
+        box(col, f"flare_tb{i}", (0.12, 0.12, 0.05), (x, fy + 0.55, 0.1), steel)
+    cyl(col, "flare_pipe", 0.04, 1.8, (fx, fy + 0.55, 0.5), galv, axis="X", segs=8)
 
-    # Vent stack enclosure, southwest, approximate.
-    vx, vy = -5.35, -5.25
+    # Vent stack enclosure, west-southwest, separated from the process road.
+    vx, vy = -7.85, -4.35
     box(col, "vent_wall_n", (2.2, 0.1, 0.55), (vx, vy + 0.9, 0.05), wallc)
     box(col, "vent_wall_s", (2.2, 0.1, 0.55), (vx, vy - 0.9, 0.05), wallc)
     box(col, "vent_wall_w", (0.1, 1.9, 0.55), (vx - 1.05, vy, 0.05), wallc)
@@ -554,8 +593,8 @@ def build():
     emit_pilot = mat("Emit_Pilot", "#ff8a3a", 0.4, 0.0, emit="#ff8a3a", emit_str=5.0)
 
     gas = []
-    for i, x in enumerate((-3.5, -2.15, -0.8, 0.7, 1.85, 3.0)):
-        gas.append(sphere(col, f"gas{i}", 0.045, (x, 1.55, 1.35), emit_warm, segs=8))
+    for i, x in enumerate((-4.70, -3.85, -2.97, -1.43, -0.48, 0.59)):
+        gas.append(sphere(col, f"gas{i}", 0.045, (x, 1.7, 1.35), emit_warm, segs=8))
     mast_lights = []
     sodium = []
     for i, (x, y) in enumerate(((-5.1, -3.3), (5.1, -3.3), (-5.1, 3.3), (5.1, 3.3))):
@@ -563,14 +602,14 @@ def build():
         sodium.append(box(col, f"sl{i}", (0.1, 0.06, 0.04), (x, y, PAD_H + 2.05), emit_sodium))
     aviation = [
         sphere(col, "av0", 0.04, (0.85, -0.35, PAD_H + 4.95), emit_red, segs=8),
-        sphere(col, "av1", 0.04, (0.3, fy, 4.75), emit_red, segs=8),
+        sphere(col, "av1", 0.04, (fx, fy, 4.75), emit_red, segs=8),
     ]
 
-    core = cone(col, "Flame_Core", 0.16, 0.02, 0.7, (0.3, fy, 4.7 + 0.35), emit_core, segs=10)
-    tip = cone(col, "Flame_Tip", 0.09, 0.01, 0.45, (0.3, fy, 5.15 + 0.22), emit_tip, segs=10)
+    core = cone(col, "Flame_Core", 0.16, 0.02, 0.7, (fx, fy, 4.7 + 0.35), emit_core, segs=10)
+    tip = cone(col, "Flame_Tip", 0.09, 0.01, 0.45, (fx, fy, 5.15 + 0.22), emit_tip, segs=10)
     set_origin_bottom(core)
     set_origin_bottom(tip)
-    pilot = sphere(col, "Pilot", 0.035, (0.42, fy, 4.62), emit_pilot, segs=8)
+    pilot = sphere(col, "Pilot", 0.035, (fx + 0.12, fy, 4.62), emit_pilot, segs=8)
 
     def join_named(name, objects, material):
         objects = [o for o in objects if o is not None]
@@ -665,11 +704,14 @@ def build():
             for v in o.data.vertices:
                 v.co.x *= fit
                 v.co.y *= fit
+                v.co.z *= fit
             o.data.update()
             o.location.x *= fit
             o.location.y *= fit
+            o.location.z *= fit
         xs = [x * fit for x in xs]
         ys = [y * fit for y in ys]
+        zs = [z * fit for z in zs]
 
     return col, dict(
         size=(max(xs) - min(xs), max(zs) - min(zs), max(ys) - min(ys)),
