@@ -37,7 +37,7 @@ Confidence treatments follow `AG25-elements.md`. Counts stay at what the notes c
 | Element | Planned treatment | What was built | Status | Reason |
 |---|---|---|---|---|
 | Process compound outline | Build as seen | Paved rectangle, rounded corners, long axis east-west, aspect about 1.5:1 | Done | Overhead outline is clear |
-| Perimeter road | Build as seen | Dark asphalt loop with rounded corners around the pad | Done | Road reads as a dark band outside the paving |
+| Perimeter road | Build as seen | Dark asphalt loop above the berms, rounded corners, red line on the outer edge | Done | Road reads as a dark band between the paving and the berms |
 | Outer berms and walls | Build as seen, heights approximate | Two-step light berm outside the road, red line on the outer edge | Done | Presence and steps match; height is approximate |
 | U-turn access road | Build as seen | Oval asphalt loop and gravel island on the north edge, above the berm | Done | Loop is visible in the overhead |
 | Building compound | Approximate | North rectangle, round lawn, white flat roofs, cabin row, wall | Approximated | No straight overhead; building count is not exact |
