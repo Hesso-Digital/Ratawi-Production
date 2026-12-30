@@ -324,14 +324,14 @@ def white_unit(col, prefix, x, y):
     wall = mat("WallGrey", "#c5c9cc", 0.5, 0.12)
     steel = mat("SteelDark", "#4b5157", 0.5, 0.55)
     red = mat("PipeRed", "#a33a32", 0.45, 0.2)
-    for sx in (-0.42, 0.42):
-        for sy in (-0.55, 0.55):
+    for sx in (-0.24, 0.24):
+        for sy in (-0.46, 0.46):
             box(col, f"{prefix}_leg{sx}{sy}", (0.06, 0.06, 0.7), (x + sx, y + sy, PAD_H), steel)
-    box(col, prefix + "_body", (1.05, 1.35, 0.85), (x, y, PAD_H + 0.7), wall)
-    box(col, prefix + "_roof", (1.12, 1.42, 0.08), (x, y, PAD_H + 1.55), white)
-    box(col, prefix + "_seam", (0.04, 1.42, 0.03), (x, y, PAD_H + 1.62), wall)
+    box(col, prefix + "_body", (0.62, 1.15, 0.85), (x, y, PAD_H + 0.7), wall)
+    box(col, prefix + "_roof", (0.68, 1.22, 0.08), (x, y, PAD_H + 1.55), white)
+    box(col, prefix + "_seam", (0.03, 1.22, 0.03), (x, y, PAD_H + 1.62), wall)
     for i in range(7):
-        box(col, f"{prefix}_rib{i}", (1.12, 0.03, 0.025), (x, y - 0.6 + i * 0.2, PAD_H + 1.62), white)
+        box(col, f"{prefix}_rib{i}", (0.68, 0.03, 0.025), (x, y - 0.5 + i * 0.16, PAD_H + 1.62), white)
     box(col, prefix + "_red", (0.7, 0.04, 0.04), (x, y - 0.78, PAD_H + 0.95), red)
 
 
@@ -362,11 +362,11 @@ def blue_skid(col, prefix, x, y):
 def h_vessel(col, x, y):
     grey = mat("PaintGrey", "#9aa1a6", 0.48, 0.25)
     steel = mat("SteelDark", "#4b5157", 0.5, 0.55)
-    cyl(col, "h_vessel", 0.28, 1.7, (x, y, PAD_H + 0.55), grey, axis="X", segs=16)
-    sphere(col, "h_vessel_a", 0.28, (x - 0.85, y, PAD_H + 0.55), grey, segs=12)
-    sphere(col, "h_vessel_b", 0.28, (x + 0.85, y, PAD_H + 0.55), grey, segs=12)
-    for sx in (-0.5, 0.5):
-        box(col, f"h_saddle{sx}", (0.12, 0.4, 0.28), (x + sx, y, PAD_H), steel)
+    cyl(col, "h_vessel", 0.28, 1.7, (x, y, PAD_H + 0.55), grey, axis="Y", segs=16)
+    sphere(col, "h_vessel_a", 0.28, (x, y - 0.85, PAD_H + 0.55), grey, segs=12)
+    sphere(col, "h_vessel_b", 0.28, (x, y + 0.85, PAD_H + 0.55), grey, segs=12)
+    for sy in (-0.5, 0.5):
+        box(col, f"h_saddle{sy}", (0.4, 0.12, 0.28), (x, y + sy, PAD_H), steel)
 
 
 def shed(col, prefix, x, y, sx=0.45, sy=0.35):
@@ -405,7 +405,7 @@ def build():
     berm = mat("Berm", "#9a8f7c", 0.9, 0.0)
     wallc = mat("WallConc", "#b7b1a6", 0.86, 0.0)
     red = mat("PipeRed", "#a33a32", 0.45, 0.2)
-    gravel = mat("Gravel", "#c4b49a", 0.9, 0.0)
+    gravel = mat("Gravel", "#d8c7a4", 0.88, 0.0)
     lawn = mat("Lawn", "#4f7a45", 0.85, 0.0)
     white = mat("RoofWhite", "#e6e8ea", 0.42, 0.08)
     cabin = mat("Cabin", "#dfe3e6", 0.5, 0.05)
@@ -430,50 +430,50 @@ def build():
     rounded_slab(col, "redline", PAD_L + 2.15, PAD_W + 2.15, 0.025, (0, 0, 0.135), red, radius=1.0)
     rounded_slab(col, "redcut", PAD_L + 1.95, PAD_W + 1.95, 0.03, (0, 0, 0.136), berm, radius=0.92)
 
-    # U-turn on the north edge, east of the pipe bridge, toward the building compound.
-    cyl(col, "uturn_outer", 0.82, 0.06, (2.95, PAD_W / 2 + 0.55, 0.16), asphalt, segs=24)
-    box(col, "uturn_neck", (1.5, 0.5, 0.06), (3.75, PAD_W / 2 + 0.12, 0.14), asphalt)
-    cyl(col, "uturn_island", 0.36, 0.07, (2.95, PAD_W / 2 + 0.55, 0.175), gravel, segs=20)
+    # U-turn on the north edge, near the pad centreline, toward the building compound.
+    cyl(col, "uturn_outer", 0.88, 0.08, (-0.18, PAD_W / 2 + 0.62, 0.20), asphalt, segs=28)
+    box(col, "uturn_neck", (1.5, 0.42, 0.07), (0.75, PAD_W / 2 + 0.22, 0.17), asphalt)
+    cyl(col, "uturn_island", 0.42, 0.09, (-0.18, PAD_W / 2 + 0.62, 0.22), gravel, segs=24)
 
     # Main pipe rack spine, slightly north of pad centre.
-    rack_y = 0.35
+    rack_y = 1.31
     pipes = ((0.045, galv), (0.04, galv), (0.035, grey), (0.04, galv), (0.03, red), (0.035, galv), (0.03, grey), (0.028, galv))
     rack_bay(col, "rack_main", -4.7, rack_y, 1.15, 9.3, 0.85, pipes, axis="X")
     stairs(col, "rack_st1", -2.2, rack_y - 0.7, PAD_H, 1.15, yellow)
     stairs(col, "rack_st2", 1.4, rack_y - 0.7, PAD_H, 1.15, yellow)
 
     # West branch: south along the west edge, then east, then out across the south road.
-    rack_bay(col, "rack_br_w", -4.7, -3.15, 1.05, 3.5, 0.7, pipes[:6], axis="Y")
+    rack_bay(col, "rack_br_w", -4.7, -3.15, 1.05, 4.46, 0.7, pipes[:6], axis="Y")
     rack_bay(col, "rack_br_s", -4.7, -3.15, 1.05, 2.4, 0.7, pipes[:6], axis="X")
     cyl(col, "rack_exit", 0.06, 1.6, (-2.3, -PAD_W / 2 - 0.55, 0.28), galv, axis="Y", segs=8)
 
     # Three white roofed units, north of the rack, west half.
-    for i, x in enumerate((-3.5, -2.15, -0.8)):
-        white_unit(col, f"wu{i}", x, 2.15)
+    for i, x in enumerate((-4.70, -3.85, -2.97)):
+        white_unit(col, f"wu{i}", x, 2.29)
 
-    # Three process trains, north of the rack, centre-east.
-    for i, x in enumerate((0.7, 1.85, 3.0)):
-        process_train(col, f"tr{i}", x, 2.05)
+    # Three process trains, north of the rack, centre of the pad.
+    for i, x in enumerate((-1.43, -0.48, 0.59)):
+        process_train(col, f"tr{i}", x, 2.64)
 
     # Fin fans south of the rack.
-    finfan(col, "ff_sq", -3.15, -1.55, 4, 6, elevated=False)
-    finfan(col, "ff_lg", 1.55, -1.7, 4, 8, elevated=True)
+    finfan(col, "ff_sq", -4.46, -0.58, 4, 6, elevated=False)
+    finfan(col, "ff_lg", 0.70, -0.99, 4, 8, elevated=True)
 
-    # One large horizontal vessel beside the long cooler bank.
-    h_vessel(col, 3.55, -1.55)
+    # One large horizontal vessel east of the blue skids, long axis north-south.
+    h_vessel(col, 3.19, -0.24)
 
-    # Two tall columns along the rack.
-    column_lattice(col, -0.15, -0.55, 4.15)
-    column_plain(col, 0.85, -0.35, 4.85)
+    # Two tall columns just south of the rack: lattice west, plain taller east.
+    column_lattice(col, -0.31, -0.13, 4.15)
+    column_plain(col, 0.30, -0.13, 4.85)
 
-    # Three blue skids, east side.
-    for i, x in enumerate((3.15, 3.95, 4.75)):
-        blue_skid(col, f"sk{i}", x, -0.15)
+    # Three blue skids east of the long cooler bank and west of the vessel.
+    for i, x in enumerate((1.85, 2.25, 2.65)):
+        blue_skid(col, f"sk{i}", x, -0.41)
 
     # Lower-left approximate rows: one blue skid, 6 small cylinders, two yellow skids.
-    blue_skid(col, "ll_blue", -3.6, -2.85)
+    blue_skid(col, "ll_blue", -3.9, -2.60)
     for i in range(6):
-        cyl(col, f"ll_cyl{i}", 0.08, 0.85, (-2.55 + i * 0.2, -2.9, PAD_H + 0.16), grey, axis="Y", segs=10)
+        cyl(col, f"ll_cyl{i}", 0.08, 0.85, (-4.85 + i * 0.2, -2.60, PAD_H + 0.16), grey, axis="Y", segs=10)
     for i, x in enumerate((-1.3, -0.55)):
         box(col, f"ll_ysk{i}", (0.55, 0.7, 0.08), (x, -2.85, PAD_H), yellow)
         box(col, f"ll_yeq{i}", (0.35, 0.4, 0.28), (x, -2.85, PAD_H + 0.08), blue)
@@ -485,13 +485,13 @@ def build():
     shed(col, "shed4", 0.2, -3.05, 0.36, 0.28)
 
     # Pipe bridge north to the building compound.
-    rack_bay(col, "bridge", 0.15, PAD_W / 2 + 0.15, 1.2, 2.5, 0.7, pipes[:5], axis="Y")
-    stairs(col, "br_st1", 0.7, PAD_W / 2 + 0.7, PAD_H, 1.2, yellow)
-    stairs(col, "br_st2", 0.7, PAD_W / 2 + 1.7, PAD_H, 1.2, yellow)
-    box(col, "bridge_red", (0.35, 0.2, 0.25), (0.15, PAD_W / 2 + 0.2, 1.15), red)
+    rack_bay(col, "bridge", -1.70, PAD_W / 2 + 0.15, 1.2, 2.5, 0.7, pipes[:5], axis="Y")
+    stairs(col, "br_st1", -1.15, PAD_W / 2 + 0.7, PAD_H, 1.2, yellow)
+    stairs(col, "br_st2", -1.15, PAD_W / 2 + 1.7, PAD_H, 1.2, yellow)
+    box(col, "bridge_red", (0.35, 0.2, 0.25), (-1.70, PAD_W / 2 + 0.2, 1.15), red)
 
     # Building compound, north, approximate. Kept close so the site still clears CPF-1.
-    by = 6.55
+    by = 6.85
     box(col, "bldg_ground", (8.2, 2.5, 0.06), (0.2, by, 0.0), sand)
     box(col, "bldg_wall_n", (8.2, 0.1, 0.45), (0.2, by + 1.2, 0.0), wallc)
     box(col, "bldg_wall_s", (8.2, 0.1, 0.45), (0.2, by - 1.2, 0.0), wallc)
