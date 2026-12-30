@@ -511,8 +511,8 @@ def add_audit_density(col):
     rack_y = 1.31
 
     # Extra rack tiers so the spine reads as a multi-pipe band from above.
-    for tier, z in enumerate((1.22, 1.40, 1.62, 1.78)):
-        for k, off in enumerate((-0.38, -0.26, -0.14, -0.02, 0.10, 0.22, 0.34)):
+    for tier, z in enumerate((1.22, 1.34, 1.46, 1.58, 1.70, 1.82)):
+        for k, off in enumerate((-0.42, -0.30, -0.18, -0.06, 0.06, 0.18, 0.30, 0.42)):
             cyl(
                 col,
                 f"aud_rack{tier}_{k}",
@@ -635,23 +635,22 @@ def build():
 
     # No oversized sand slab: the terrain and the yellow site outline stay visible around the berms.
 
-    # Outer stepped berms around the process compound.
-    rounded_slab(col, "berm_outer", PAD_L + 3.3, PAD_W + 3.3, 0.16, (0, 0, 0.0), berm, radius=1.15)
-    rounded_slab(col, "berm_inner", PAD_L + 2.5, PAD_W + 2.5, 0.14, (0, 0, 0.16), berm, radius=0.95)
+    # Outer stepped berms. Tops stay below the road and pad so the asphalt ring stays visible.
+    rounded_slab(col, "berm_outer", PAD_L + 3.3, PAD_W + 3.3, 0.05, (0, 0, 0.0), berm, radius=1.15)
+    rounded_slab(col, "berm_inner", PAD_L + 2.55, PAD_W + 2.55, 0.045, (0, 0, 0.05), berm, radius=0.95)
 
-    # Perimeter road and paved pad.
-    rounded_slab(col, "road", PAD_L + 1.7, PAD_W + 1.7, 0.05, (0, 0, 0.08), asphalt, radius=0.85)
+    # Perimeter road sits above the berms. The pad covers the inner edge of the asphalt.
+    rounded_slab(col, "road", PAD_L + 1.85, PAD_W + 1.85, 0.04, (0, 0, 0.095), asphalt, radius=0.85)
     rounded_slab(col, "pad", PAD_L, PAD_W, PAD_H, (0, 0, 0.08), concrete, radius=0.55)
 
-    # Red line just outside the perimeter road.
-    rounded_slab(col, "redline", PAD_L + 2.15, PAD_W + 2.15, 0.025, (0, 0, 0.135), red, radius=1.0)
-    rounded_slab(col, "redcut", PAD_L + 1.95, PAD_W + 1.95, 0.03, (0, 0, 0.136), berm, radius=0.92)
+    # Red line just outside the perimeter road, above the outer berm.
+    rounded_slab(col, "redline", PAD_L + 2.25, PAD_W + 2.25, 0.02, (0, 0, 0.096), red, radius=1.0)
+    rounded_slab(col, "redcut", PAD_L + 2.05, PAD_W + 2.05, 0.025, (0, 0, 0.097), berm, radius=0.92)
 
     # U-turn on the north edge, near the pad centreline, toward the building compound.
-    # Berm slabs top out near z=0.30, so the loop sits above them.
-    cyl(col, "uturn_outer", 1.15, 0.08, (-0.15, PAD_W / 2 + 0.95, 0.36), asphalt, segs=32)
-    box(col, "uturn_neck", (1.8, 0.5, 0.07), (0.9, PAD_W / 2 + 0.35, 0.34), asphalt)
-    cyl(col, "uturn_island", 0.55, 0.09, (-0.15, PAD_W / 2 + 0.95, 0.38), gravel, segs=28)
+    cyl(col, "uturn_outer", 1.15, 0.05, (-0.15, PAD_W / 2 + 0.95, 0.155), asphalt, segs=32)
+    box(col, "uturn_neck", (1.8, 0.55, 0.045), (0.9, PAD_W / 2 + 0.28, 0.145), asphalt)
+    cyl(col, "uturn_island", 0.55, 0.055, (-0.15, PAD_W / 2 + 0.95, 0.165), gravel, segs=28)
 
     # Main pipe rack spine, slightly north of pad centre.
     rack_y = 1.31
