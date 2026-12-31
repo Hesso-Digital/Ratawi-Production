@@ -164,7 +164,8 @@
 :root[data-hud-dimmed='on'] .reveal-hud > .reveal-right-rail,
 :root[data-hud-dimmed='on'] .reveal-hud > .reveal-bottom-chart,
 :root[data-hud-dimmed='on'] .reveal-right-rail,
-:root[data-hud-dimmed='on'] .reveal-bottom-chart {
+:root[data-hud-dimmed='on'] .reveal-bottom-chart,
+:root[data-hud-dimmed='on'] .reveal-bottom-chart.unpinned {
   opacity: 1;
   filter: none;
   pointer-events: auto;

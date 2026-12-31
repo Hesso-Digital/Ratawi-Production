@@ -21,7 +21,7 @@ import { useSceneClockRef } from '../useSceneClock';
 import type { CameraState } from '../ceremonyTimeline';
 import { assetById, presetById } from './assets';
 import { flySecondsFor } from './areas';
-import { fitCameraOffset } from '../viewportFit';
+import { fitCameraOffset, refitCameraForAspect } from '../viewportFit';
 import { exploreStore, type ExploreMode } from './exploreStore';
 import { attachTourInterrupts, fieldTour } from './fieldTour';
 import { sceneSettings } from '../../state/sceneSettings';
@@ -107,10 +107,13 @@ export function ExploreCameraRig({
   });
 
   const fitted = useRef<Cam>({ p: new Vector3(), t: new Vector3(), fov: 30 });
+  /** Aspect the live explore camera was last framed for. Pin / resize refits from this. */
+  const framedAspect = useRef<number | null>(null);
 
-  /** Pull a designed 16:9 camera back in tall/narrow viewports so the field still fits. */
+  /** Fit a designed camera to the live pane. A taller hall pane grows the field; a tall window still pulls back. */
   const fitDesign = (c: Cam): Cam => {
-    const f = fitCameraOffset(c.p.x, c.p.y, c.p.z, c.t.x, c.t.y, c.t.z, c.fov, camera.aspect);
+    const windowAspect = window.innerWidth / Math.max(1, window.innerHeight);
+    const f = fitCameraOffset(c.p.x, c.p.y, c.p.z, c.t.x, c.t.y, c.t.z, c.fov, camera.aspect, windowAspect);
     fitted.current.p.set(f.position[0], f.position[1], f.position[2]);
     fitted.current.t.copy(c.t);
     fitted.current.fov = f.fov;
@@ -376,7 +379,39 @@ export function ExploreCameraRig({
     publishHeading(camera.position.x, camera.position.z, t.x, t.z);
   };
 
+  /**
+   * Explore presets keep the pose they landed on. When the pane aspect changes
+   * (chart pin, window resize) re-fit that pose so the scene uses the new area.
+   * Show mode already re-fits from the designed camera every frame.
+   */
+  const refitExploreIfAspectChanged = () => {
+    const aspect = camera.aspect;
+    const prev = framedAspect.current;
+    // Tour shots already adapt to the live canvas aspect every tick.
+    if (fieldTour.get().playing) {
+      framedAspect.current = aspect;
+      return;
+    }
+    // A fly captured its destination aspect at take-off; refit once it lands.
+    if (flying.current) return;
+    if (mode.current !== 'explore') {
+      framedAspect.current = aspect;
+      return;
+    }
+    framedAspect.current = aspect;
+    if (prev == null || Math.abs(aspect - prev) < 1e-4) return;
+    const c = current();
+    const windowAspect = window.innerWidth / Math.max(1, window.innerHeight);
+    const next = refitCameraForAspect([c.p.x, c.p.y, c.p.z], [c.t.x, c.t.y, c.t.z], c.fov, prev, aspect, windowAspect);
+    apply({
+      p: new Vector3(...next.position),
+      t: c.t,
+      fov: next.fov,
+    });
+  };
+
   useFrame(() => {
+    refitExploreIfAspectChanged();
     if (locked || (debugOrbit && mode.current === 'explore' && !flying.current)) {
       if (locked) apply(fitDesign(showCam()));
       writeHeading();

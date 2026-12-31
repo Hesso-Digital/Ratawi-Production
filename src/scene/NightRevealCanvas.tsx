@@ -11,6 +11,7 @@ import { Canvas } from '@react-three/fiber';
 import { PerformanceMonitor } from '@react-three/drei';
 import { Suspense, useCallback, useState } from 'react';
 import { ACESFilmicToneMapping, SRGBColorSpace, type WebGLRenderer } from 'three';
+import { CanvasPaneSync } from './CanvasPaneSync';
 import { ExploreCameraRig } from './explore/ExploreCameraRig';
 import { AreaMarkers } from './explore/AreaMarkers';
 import { NameLabels } from './explore/NameLabels';
@@ -91,6 +92,7 @@ export function NightRevealCanvas({
       }}
     >
       <Suspense fallback={null}>
+        <CanvasPaneSync />
         <ExploreCameraRig debugOrbit={debugOrbit} override={cameraOverride} cueKey={cueKey} locked={locked} />
         <SkyAndFog />
         <SceneLook quality={profile} />

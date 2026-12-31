@@ -43,6 +43,12 @@ export type ExploreState = {
    * close (x, the same KPI tile again, unpin is separate) closes it.
    */
   kpiPinned: boolean;
+  /**
+   * Bottom trend chart pin (31 Dec 2026). Pinned (the default) keeps the chart
+   * visible as today. Unpinned collapses it to a slim handle so the map can
+   * use the freed space. Independent of the KPI drawer pin.
+   */
+  bottomChartPinned: boolean;
   /** Focused area (keys 1–8). Null in show mode and before a viewpoint is chosen. */
   areaId: string | null;
 };
@@ -60,6 +66,7 @@ let state: ExploreState = {
   labelId: null,
   kpiId: null,
   kpiPinned: false,
+  bottomChartPinned: true,
   areaId: null,
 };
 const listeners = new Set<Listener>();
@@ -140,13 +147,29 @@ export const exploreStore = {
     if (state.kpiId === null || state.kpiPinned === pinned) return;
     set({ kpiPinned: pinned });
   },
+  /** Pin or unpin the always-on bottom trend chart. Default is pinned. */
+  setBottomChartPinned(pinned: boolean) {
+    if (state.bottomChartPinned === pinned) return;
+    set({ bottomChartPinned: pinned });
+  },
   /** Any interaction with the panels counts as activity for the idle timer. */
   touch() {
     set({});
   },
   /** Test/reset hook: back to a clean show state. */
   reset() {
-    set({ mode: 'show', hoveredId: null, selectedId: null, labelId: null, fly: null, kpiId: null, kpiPinned: false, areaId: null, northUpSeq: 0 });
+    set({
+      mode: 'show',
+      hoveredId: null,
+      selectedId: null,
+      labelId: null,
+      fly: null,
+      kpiId: null,
+      kpiPinned: false,
+      bottomChartPinned: true,
+      areaId: null,
+      northUpSeq: 0,
+    });
   },
 };
 

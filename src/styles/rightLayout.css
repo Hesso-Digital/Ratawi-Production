@@ -9,8 +9,14 @@
   --layout-header-h: clamp(56px, 5.8vh, 68px);
   --layout-right-w: clamp(390px, 26.5vw, 476px);
   --layout-chart-h: clamp(176px, 20.5vh, 214px);
+  --layout-chart-collapsed-h: 40px;
   --map-right-inset: calc(var(--layout-right-w) + var(--layout-pad) + var(--layout-gap));
   --map-bottom-inset: calc(var(--layout-chart-h) + var(--layout-pad) + var(--layout-gap));
+}
+
+/* Unpinned bottom chart: slim handle, map and right rail take the freed space. */
+:root[data-bottom-chart='unpinned'] {
+  --layout-chart-h: var(--layout-chart-collapsed-h);
 }
 
 /* Header: clean title on left, Current / AGUP online switch on right */
@@ -317,6 +323,60 @@
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
   pointer-events: auto;
   color: var(--ratawi-text-strong);
+  overflow: hidden;
+}
+
+.reveal-bottom-chart.unpinned {
+  padding: 0 12px;
+  justify-content: center;
+}
+
+.bottom-chart-handle {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 0;
+}
+
+.bottom-chart-handle-restore {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.bottom-chart-handle-restore:focus-visible {
+  outline: none;
+}
+
+.bottom-chart-handle-label {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.11em;
+  text-transform: uppercase;
+  color: #4dd0e1;
+  white-space: nowrap;
+}
+
+.bottom-chart-handle-hint {
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  color: var(--ratawi-muted);
+  white-space: nowrap;
+}
+
+.reveal-bottom-chart .drawer-pin {
+  flex-shrink: 0;
 }
 
 .reveal-bottom-chart.alert {
@@ -493,6 +553,7 @@
 :root[data-hud-dimmed='on'] .reveal-hud > .reveal-bottom-chart,
 :root[data-hud-dimmed='on'] .reveal-right-rail,
 :root[data-hud-dimmed='on'] .reveal-bottom-chart,
+:root[data-hud-dimmed='on'] .reveal-bottom-chart.unpinned,
 :root[data-hud-dimmed='on'] .reveal-brand,
 :root[data-hud-dimmed='on'] .explore-bar,
 :root[data-hud-dimmed='on'] .admin-menu,
