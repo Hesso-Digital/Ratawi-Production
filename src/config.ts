@@ -16,3 +16,10 @@ export const STAGE_HEIGHT = 1080;
  */
 export const DEFAULT_VIEW: 'reveal' | 'classic' | 'fallback' = 'reveal';
 export const DEFAULT_QUALITY: 'low' | 'medium' | 'high' = VENUE.defaultQuality;
+
+/**
+ * First iteration (Gulmira, 31 Dec 2026): the bottom trend chart always shows
+ * oil production, whichever KPI tile is clicked. Set to `false` to restore the
+ * earlier behaviour where the bottom chart follows the open KPI.
+ */
+export const BOTTOM_CHART_OIL_ONLY = true;

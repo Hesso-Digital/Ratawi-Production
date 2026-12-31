@@ -1,3 +1,5 @@
+import { useEffect } from 'react';
+import { BOTTOM_CHART_OIL_ONLY } from '../../../config';
 import { KPIS, type KpiId } from '../../../data/kpis';
 import { KPI_SERIES, TIMELINE_MONTHS, TODAY_INDEX, snapshotAtMonth, valueAt } from '../../../data/series';
 import { isAgupOnline } from '../../../data/presets';
@@ -27,6 +29,46 @@ function scrubAsOf(index: number) {
   asOfStore.setIndex(index);
 }
 
+function PinIcon({ pinned }: { pinned: boolean }) {
+  return (
+    <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" focusable="false">
+      {pinned ? (
+        <path
+          d="M14.5 3.5 20.5 9.5 17.8 10.3 14.6 13.5 14.2 17.2 12.7 18.7 9.2 15.2 4.5 19.9 4.1 19.5 8.8 14.8 5.3 11.3 6.8 9.8 10.5 9.4 13.7 6.2Z"
+          fill="currentColor"
+        />
+      ) : (
+        <path
+          d="M14.5 3.5 20.5 9.5 17.8 10.3 14.6 13.5 14.2 17.2 12.7 18.7 9.2 15.2 4.5 19.9 4.1 19.5 8.8 14.8 5.3 11.3 6.8 9.8 10.5 9.4 13.7 6.2Z"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.7"
+          strokeLinejoin="round"
+        />
+      )}
+    </svg>
+  );
+}
+
+function ChartPinButton({ pinned }: { pinned: boolean }) {
+  return (
+    <button
+      type="button"
+      className={`drawer-pin${pinned ? ' on' : ''}`}
+      aria-pressed={pinned}
+      aria-label={pinned ? 'Unpin chart' : 'Pin chart'}
+      title={pinned ? 'Unpin: collapse the chart so the map can use the space' : 'Pin: keep the oil production chart visible'}
+      onClick={(e) => {
+        e.stopPropagation();
+        exploreStore.setBottomChartPinned(!pinned);
+        exploreStore.touch();
+      }}
+    >
+      <PinIcon pinned={pinned} />
+    </button>
+  );
+}
+
 export function BottomChartPanel({
   state,
   interactive = false,
@@ -34,8 +76,8 @@ export function BottomChartPanel({
   state: SceneState;
   interactive?: boolean;
 }) {
-  const { kpiId } = useExploreState();
-  const id: KpiId = kpiId ?? 'oil';
+  const { kpiId, bottomChartPinned } = useExploreState();
+  const id: KpiId = BOTTOM_CHART_OIL_ONLY ? 'oil' : (kpiId ?? 'oil');
   const kpi = KPIS.find((k) => k.id === id) ?? KPIS[0];
   const series = KPI_SERIES[id];
   const store = useCeremonyStore();
@@ -45,6 +87,13 @@ export function BottomChartPanel({
   const asOf = useAsOfState();
   const oilSeries = id === 'oil';
   const online = isAgupOnline(store.snapshot, presets) || state.step >= 2;
+
+  useEffect(() => {
+    document.documentElement.dataset.bottomChart = bottomChartPinned ? 'pinned' : 'unpinned';
+    return () => {
+      delete document.documentElement.dataset.bottomChart;
+    };
+  }, [bottomChartPinned]);
 
   const months = TIMELINE_MONTHS;
   const values = months.map((_, i) => snapshotAtMonth(i, presets, online)[SNAP_KEY[id]]);
@@ -68,11 +117,38 @@ export function BottomChartPanel({
     forecast: i > TODAY_INDEX,
   }));
 
+  if (!bottomChartPinned) {
+    return (
+      <section
+        className="reveal-bottom-chart unpinned"
+        aria-label="Oil production trend chart, unpinned"
+        data-kpi={id}
+        data-pinned="false"
+      >
+        <div className="bottom-chart-handle">
+          <ChartPinButton pinned={false} />
+          <button
+            type="button"
+            className="bottom-chart-handle-restore"
+            onClick={() => {
+              exploreStore.setBottomChartPinned(true);
+              exploreStore.touch();
+            }}
+          >
+            <span className="bottom-chart-handle-label">Oil production trend</span>
+            <span className="bottom-chart-handle-hint">Pin to show</span>
+          </button>
+        </div>
+      </section>
+    );
+  }
+
   return (
     <section
       className={`reveal-bottom-chart${overLimit ? ' alert' : ''}`}
       aria-label={`${kpi.label} trend chart`}
       data-kpi={id}
+      data-pinned="true"
     >
       <div className="bottom-chart-head">
         <div className="bottom-chart-meta">
@@ -91,7 +167,7 @@ export function BottomChartPanel({
           </span>
         </div>
         <div className="bottom-chart-controls">
-          {!oilSeries && interactive ? (
+          {!BOTTOM_CHART_OIL_ONLY && !oilSeries && interactive ? (
             <button
               type="button"
               className="chip"
@@ -124,6 +200,7 @@ export function BottomChartPanel({
               </button>
             </div>
           ) : null}
+          <ChartPinButton pinned />
         </div>
       </div>
       <div className="bottom-chart-body">
