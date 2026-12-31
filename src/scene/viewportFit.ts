@@ -32,3 +32,29 @@ export function fitCameraOffset(
     fov: fov + fovAdd,
   };
 }
+
+/**
+ * Re-fit a camera that was already framed for `fromAspect` so it matches
+ * `toAspect`. Used when the map pane grows or shrinks with the bottom chart
+ * pin, and when the window is resized. Round-trips restore the original pose.
+ */
+export function refitCameraForAspect(
+  position: [number, number, number],
+  target: [number, number, number],
+  fov: number,
+  fromAspect: number,
+  toAspect: number,
+): { position: [number, number, number]; fov: number } {
+  const from = framingForAspect(fromAspect);
+  const to = framingForAspect(toAspect);
+  const scale = from.pull === 0 ? 1 : to.pull / from.pull;
+  const [tx, ty, tz] = target;
+  return {
+    position: [
+      tx + (position[0] - tx) * scale,
+      ty + (position[1] - ty) * scale,
+      tz + (position[2] - tz) * scale,
+    ],
+    fov: fov - from.fovAdd + to.fovAdd,
+  };
+}

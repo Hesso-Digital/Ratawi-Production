@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { BOTTOM_CHART_OIL_ONLY } from '../../../config';
 import { KPIS, type KpiId } from '../../../data/kpis';
 import { KPI_SERIES, TIMELINE_MONTHS, TODAY_INDEX, snapshotAtMonth, valueAt } from '../../../data/series';
@@ -10,6 +10,8 @@ import { useCeremonyStore } from '../../../data/store';
 import type { SceneState } from '../../../scene/ceremonyTimeline';
 import { exploreStore, useExploreState } from '../../../scene/explore/exploreStore';
 import { fieldTour } from '../../../scene/explore/fieldTour';
+import { prefersReducedMotion } from '../../../scene/explore/areas';
+import { BOTTOM_CHART_PIN_MS, chartHeightForPin, chartPinEase } from '../../../scene/mapPaneLayout';
 import { CountText } from '../../CountText';
 import { LineChart } from './LineChart';
 import { toneColor } from './palette';
@@ -87,13 +89,71 @@ export function BottomChartPanel({
   const asOf = useAsOfState();
   const oilSeries = id === 'oil';
   const online = isAgupOnline(store.snapshot, presets) || state.step >= 2;
+  const pinReady = useRef(false);
+  const pinFrame = useRef(0);
+  const pinTimer = useRef(0);
 
   useEffect(() => {
-    document.documentElement.dataset.bottomChart = bottomChartPinned ? 'pinned' : 'unpinned';
+    const root = document.documentElement;
+    const applyDataset = () => {
+      root.dataset.bottomChart = bottomChartPinned ? 'pinned' : 'unpinned';
+    };
+    const clearInlineChartH = () => {
+      root.style.removeProperty('--layout-chart-h');
+    };
+    const stopPinAnim = () => {
+      cancelAnimationFrame(pinFrame.current);
+      window.clearTimeout(pinTimer.current);
+    };
+
+    if (!pinReady.current) {
+      pinReady.current = true;
+      applyDataset();
+      return;
+    }
+
+    const chart = document.querySelector('.reveal-bottom-chart');
+    const from = chart?.getBoundingClientRect().height || chartHeightForPin(!bottomChartPinned, window.innerHeight);
+    // Hold the current pixel height before the dataset swap so the pane does not jump.
+    root.style.setProperty('--layout-chart-h', `${from}px`);
+    applyDataset();
+    const duration = prefersReducedMotion() ? 0 : BOTTOM_CHART_PIN_MS;
+    const start = performance.now();
+
+    const tick = (now: number) => {
+      const t = duration <= 0 ? 1 : Math.min(1, (now - start) / duration);
+      const to = chartHeightForPin(bottomChartPinned, window.innerHeight);
+      const height = from + (to - from) * chartPinEase(t);
+      root.style.setProperty('--layout-chart-h', `${height}px`);
+      if (t < 1) {
+        pinFrame.current = requestAnimationFrame(tick);
+        return;
+      }
+      stopPinAnim();
+      clearInlineChartH();
+    };
+
+    stopPinAnim();
+    if (duration <= 0) tick(start);
+    else {
+      pinFrame.current = requestAnimationFrame(tick);
+      pinTimer.current = window.setTimeout(() => tick(start + duration), duration + 48);
+    }
+
     return () => {
-      delete document.documentElement.dataset.bottomChart;
+      stopPinAnim();
     };
   }, [bottomChartPinned]);
+
+  useEffect(
+    () => () => {
+      cancelAnimationFrame(pinFrame.current);
+      window.clearTimeout(pinTimer.current);
+      delete document.documentElement.dataset.bottomChart;
+      document.documentElement.style.removeProperty('--layout-chart-h');
+    },
+    [],
+  );
 
   const months = TIMELINE_MONTHS;
   const values = months.map((_, i) => snapshotAtMonth(i, presets, online)[SNAP_KEY[id]]);
