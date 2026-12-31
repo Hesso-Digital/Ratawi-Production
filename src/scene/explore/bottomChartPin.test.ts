@@ -44,10 +44,10 @@ describe('bottom trend chart pin (Gulmira, 31 Dec 2026)', () => {
     expect(unpinned.height).toBeGreaterThan(pinned.height);
     const pose: [number, number, number] = [-80, 40, 30];
     const target: [number, number, number] = [-4, 1, 2];
-    const opened = refitCameraForAspect(pose, target, 32, pinned.aspect, unpinned.aspect);
+    const opened = refitCameraForAspect(pose, target, 32, pinned.aspect, unpinned.aspect, 16 / 9);
     exploreStore.setBottomChartPinned(true);
     const restoredLayout = mapPaneLayout(1920, 1080, exploreStore.get().bottomChartPinned);
-    const restored = refitCameraForAspect(opened.position, target, opened.fov, unpinned.aspect, restoredLayout.aspect);
+    const restored = refitCameraForAspect(opened.position, target, opened.fov, unpinned.aspect, restoredLayout.aspect, 16 / 9);
     expect(restoredLayout.height).toBe(pinned.height);
     expect(restored.position[0]).toBeCloseTo(pose[0], 6);
     expect(restored.fov).toBeCloseTo(32, 6);

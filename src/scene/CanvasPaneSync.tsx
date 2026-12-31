@@ -6,12 +6,13 @@
  * renderer so the canvas, camera aspect and post-processing stay in step.
  * The canvas is never remounted.
  */
-import { useThree } from '@react-three/fiber';
-import { useLayoutEffect } from 'react';
+import { useFrame, useThree } from '@react-three/fiber';
+import { useLayoutEffect, useRef } from 'react';
 
 export function CanvasPaneSync() {
   const gl = useThree((s) => s.gl);
   const setSize = useThree((s) => s.setSize);
+  const applyRef = useRef<() => void>(() => {});
 
   useLayoutEffect(() => {
     const canvas = gl.domElement;
@@ -27,6 +28,7 @@ export function CanvasPaneSync() {
       setSize(width, height, rect.top, rect.left);
     };
 
+    applyRef.current = apply;
     apply();
     const ro = new ResizeObserver(apply);
     ro.observe(pane);
@@ -34,10 +36,17 @@ export function CanvasPaneSync() {
     if (wrap && wrap !== pane) ro.observe(wrap);
     window.addEventListener('resize', apply);
     return () => {
+      applyRef.current = () => {};
       ro.disconnect();
       window.removeEventListener('resize', apply);
     };
   }, [gl, setSize]);
+
+  // R3F can write the previous pane size back after a layout-only resize.
+  // Re-apply every frame so the canvas stays locked to the map pane.
+  useFrame(() => {
+    applyRef.current();
+  });
 
   return null;
 }

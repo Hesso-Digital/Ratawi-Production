@@ -44,19 +44,19 @@ describe('camera refit follows the pin-driven canvas aspect', () => {
   it('refits the current view when unpinning makes the pane taller', () => {
     const pinned = mapPaneLayout(1920, 1080, true);
     const unpinned = mapPaneLayout(1920, 1080, false);
-    const fitted = refitCameraForAspect(pose, target, 30, pinned.aspect, unpinned.aspect);
+    const fitted = refitCameraForAspect(pose, target, 30, pinned.aspect, unpinned.aspect, 16 / 9);
     const before = Math.hypot(pose[0] - target[0], pose[1] - target[1], pose[2] - target[2]);
     const after = Math.hypot(fitted.position[0] - target[0], fitted.position[1] - target[1], fitted.position[2] - target[2]);
     expect(unpinned.aspect).toBeLessThan(16 / 9);
-    expect(after).toBeGreaterThan(before);
+    expect(after).toBeCloseTo(before, 5);
     expect(fitted.fov).toBeGreaterThan(30);
   });
 
   it('pinning again restores the original framing', () => {
     const pinned = mapPaneLayout(1920, 1080, true);
     const unpinned = mapPaneLayout(1920, 1080, false);
-    const opened = refitCameraForAspect(pose, target, 30, pinned.aspect, unpinned.aspect);
-    const restored = refitCameraForAspect(opened.position, target, opened.fov, unpinned.aspect, pinned.aspect);
+    const opened = refitCameraForAspect(pose, target, 30, pinned.aspect, unpinned.aspect, 16 / 9);
+    const restored = refitCameraForAspect(opened.position, target, opened.fov, unpinned.aspect, pinned.aspect, 16 / 9);
     expect(restored.position[0]).toBeCloseTo(pose[0], 6);
     expect(restored.position[1]).toBeCloseTo(pose[1], 6);
     expect(restored.position[2]).toBeCloseTo(pose[2], 6);
@@ -65,7 +65,7 @@ describe('camera refit follows the pin-driven canvas aspect', () => {
 
   it('leaves a wide pinned pane at the designed distance', () => {
     const pinned = mapPaneLayout(1920, 1080, true);
-    const same = refitCameraForAspect(pose, target, 30, pinned.aspect, pinned.aspect);
+    const same = refitCameraForAspect(pose, target, 30, pinned.aspect, pinned.aspect, 16 / 9);
     expect(same.position).toEqual(pose);
     expect(same.fov).toBe(30);
   });

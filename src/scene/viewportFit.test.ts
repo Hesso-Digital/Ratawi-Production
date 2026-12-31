@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DESIGN_ASPECT, fitCameraOffset, framingForAspect, refitCameraForAspect } from './viewportFit';
+import { DESIGN_ASPECT, fitCameraOffset, framingForAspect, framingForPane, refitCameraForAspect } from './viewportFit';
 
 describe('framingForAspect', () => {
   it('leaves 16:9 and wider frames at the designed distance', () => {
@@ -25,11 +25,25 @@ describe('fitCameraOffset', () => {
   });
 });
 
+describe('framingForPane', () => {
+  it('keeps distance and widens FOV when a wide hall window unpins into a taller map pane', () => {
+    const hall = framingForPane(1.47, 16 / 9, 30);
+    expect(hall.pull).toBe(1);
+    expect(hall.fovAdd).toBeGreaterThan(3);
+  });
+
+  it('still pulls back on a tall phone window', () => {
+    const phone = framingForPane(390 / 844, 390 / 844);
+    expect(phone.pull).toBeGreaterThan(1.6);
+  });
+});
+
 describe('refitCameraForAspect', () => {
-  it('pulls back when the pane becomes taller than 16:9 and restores on the way back', () => {
-    const start = refitCameraForAspect([-110, 90, 40], [0, 0, -6], 30, 16 / 9, 1.47);
-    expect(start.position[1]).toBeGreaterThan(90);
-    const back = refitCameraForAspect(start.position, [0, 0, -6], start.fov, 1.47, 16 / 9);
+  it('refits a wide hall pane when it becomes taller, and restores on the way back', () => {
+    const start = refitCameraForAspect([-110, 90, 40], [0, 0, -6], 30, 16 / 9, 1.47, 16 / 9);
+    expect(start.position[1]).toBeCloseTo(90, 6);
+    expect(start.fov).toBeGreaterThan(30);
+    const back = refitCameraForAspect(start.position, [0, 0, -6], start.fov, 1.47, 16 / 9, 16 / 9);
     expect(back.position[0]).toBeCloseTo(-110, 6);
     expect(back.position[1]).toBeCloseTo(90, 6);
     expect(back.fov).toBeCloseTo(30, 6);

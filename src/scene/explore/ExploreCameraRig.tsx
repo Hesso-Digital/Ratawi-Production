@@ -110,9 +110,10 @@ export function ExploreCameraRig({
   /** Aspect the live explore camera was last framed for. Pin / resize refits from this. */
   const framedAspect = useRef<number | null>(null);
 
-  /** Pull a designed 16:9 camera back in tall/narrow viewports so the field still fits. */
+  /** Fit a designed camera to the live pane. A taller hall pane grows the field; a tall window still pulls back. */
   const fitDesign = (c: Cam): Cam => {
-    const f = fitCameraOffset(c.p.x, c.p.y, c.p.z, c.t.x, c.t.y, c.t.z, c.fov, camera.aspect);
+    const windowAspect = window.innerWidth / Math.max(1, window.innerHeight);
+    const f = fitCameraOffset(c.p.x, c.p.y, c.p.z, c.t.x, c.t.y, c.t.z, c.fov, camera.aspect, windowAspect);
     fitted.current.p.set(f.position[0], f.position[1], f.position[2]);
     fitted.current.t.copy(c.t);
     fitted.current.fov = f.fov;
@@ -400,7 +401,8 @@ export function ExploreCameraRig({
     framedAspect.current = aspect;
     if (prev == null || Math.abs(aspect - prev) < 1e-4) return;
     const c = current();
-    const next = refitCameraForAspect([c.p.x, c.p.y, c.p.z], [c.t.x, c.t.y, c.t.z], c.fov, prev, aspect);
+    const windowAspect = window.innerWidth / Math.max(1, window.innerHeight);
+    const next = refitCameraForAspect([c.p.x, c.p.y, c.p.z], [c.t.x, c.t.y, c.t.z], c.fov, prev, aspect, windowAspect);
     apply({
       p: new Vector3(...next.position),
       t: c.t,
