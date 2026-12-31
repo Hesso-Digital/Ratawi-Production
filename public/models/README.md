@@ -64,6 +64,17 @@ Validation (Khronos glTF validator): 0 errors on every file. Warnings, all expec
 `MESH_PRIMITIVE_GENERATED_TANGENT_SPACE` (tangents left out on purpose) and `IMAGE_FEATURES_UNSUPPORTED`
 (the validator cannot fully inspect the WebP colour metadata).
 
+## CPF-1 and AG-25: drone layout (v3)
+
+`cpf1.glb` and `ag25.glb` now follow the drone imagery and replace the v2 layouts described in the table below.
+Footprint, origin, scale, materials and node names are unchanged. They are built in three steps:
+
+```
+Blender -b --factory-startup --python assets/blender/build_models_v3.py -- "$PWD" /path/to/raw cpf1,ag25
+Blender -b --factory-startup --python scripts/blender/finish_layout_v3.py -- "$PWD" /path/to/finished
+node scripts/blender/post_v3.mjs /path/to/finished /path/to/tools
+```
+
 ## Rebuild
 
 ```
