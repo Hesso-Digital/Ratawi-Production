@@ -7,7 +7,18 @@
 import { useFrame } from '@react-three/fiber';
 import { Suspense, useEffect, useMemo, useRef, type ReactNode } from 'react';
 import { Color, InstancedMesh, Matrix4, Mesh, Object3D, type Material, type PointLight } from 'three';
-import { AG25_WORLD, CPF_WORLD, EXPORT_LINE_WORLD, FACILITY_MODEL_SCALE, WORLD_WELLS, heightAt } from '../world';
+import {
+  AG25_MODEL_WORLD,
+  AG25_PLOT_RECT,
+  CPF_MODEL_WORLD,
+  CPF_PLOT_RECT,
+  EXPORT_LINE_WORLD,
+  FACILITY_MODEL_SCALE,
+  WELL_MODEL_SCALE,
+  WORLD_WELLS,
+  heightAt,
+  plotGroundY,
+} from '../world';
 import { useSceneClockRef } from '../useSceneClock';
 import { dayBlend } from '../../state/sceneSettings';
 import { hdr } from '../shaders/materials';
@@ -15,6 +26,7 @@ import { CPF1 } from '../facilities/CPF1';
 import { AG25 } from '../facilities/AG25';
 import { WellsLayerMarkers } from '../WellsLayerMarkers';
 import { Wells } from '../Wells';
+import { wellYaw } from '../wellMast';
 import type { QualityProfile } from '../quality';
 import { ModelBoundary } from './ModelBoundary';
 import { cloneForScene, emissiveUnder, hasFieldModel, nodeNamed, preloadFieldModels, useFieldGLTF, type FieldModelName } from './glbLoader';
@@ -67,8 +79,8 @@ function CPF1Glb({ shadows }: { shadows: boolean }) {
   const gltf = useFieldGLTF('cpf1');
   useMarkLoaded('cpf1');
   const sceneClock = useSceneClockRef();
-  const [cx, cz] = CPF_WORLD;
-  const y = heightAt(cx, cz) + 0.02;
+  const [cx, cz] = CPF_MODEL_WORLD;
+  const y = plotGroundY(CPF_PLOT_RECT) + 0.02;
   const { root, valves, flames, sodium } = useMemo(() => {
     const root = cloneForScene(gltf.scene, { shadows });
     const valves = [1, 2, 3].map((i) => emissiveUnder(root, `InletValve_${i}`));
@@ -88,13 +100,13 @@ function CPF1Glb({ shadows }: { shadows: boolean }) {
     });
     flames.forEach((n, i) => flicker(n, t, 1, i));
     driveSodium(sodium, t);
-    if (lightRef.current) lightRef.current.intensity = 14 * (1 - dayBlend.value);
+    if (lightRef.current) lightRef.current.intensity = 28 * (1 - dayBlend.value);
   });
 
   return (
     <group position={[cx, y, cz]} scale={FACILITY_MODEL_SCALE}>
       <primitive object={root} />
-      <pointLight ref={lightRef} color={SODIUM} intensity={14} distance={18} decay={1.4} position={[-1.5, 3.2, 0.5]} />
+      <pointLight ref={lightRef} color={SODIUM} intensity={28} distance={30} decay={1.4} position={[-1.5, 3.2, 0.5]} />
     </group>
   );
 }
@@ -103,8 +115,8 @@ function AG25Glb({ shadows }: { shadows: boolean }) {
   const gltf = useFieldGLTF('ag25');
   useMarkLoaded('ag25');
   const sceneClock = useSceneClockRef();
-  const [ax, az] = AG25_WORLD;
-  const y = heightAt(ax, az) + 0.02;
+  const [ax, az] = AG25_MODEL_WORLD;
+  const y = plotGroundY(AG25_PLOT_RECT) + 0.02;
   const { root, lights, flames, sodium } = useMemo(() => {
     const root = cloneForScene(gltf.scene, { shadows });
     const lights = [...emissiveUnder(root, 'GasLights'), ...emissiveUnder(root, 'MastLights')];
@@ -121,13 +133,13 @@ function AG25Glb({ shadows }: { shadows: boolean }) {
     const flameK = Math.max(0, gasFlow * 1.2 - 0.5) * 2;
     flames.forEach((n, i) => flicker(n, t, Math.min(1, flameK), i + 3));
     driveSodium(sodium, t);
-    if (lightRef.current) lightRef.current.intensity = 9 * (1 - dayBlend.value);
+    if (lightRef.current) lightRef.current.intensity = 18 * (1 - dayBlend.value);
   });
 
   return (
     <group position={[ax, y, az]} scale={FACILITY_MODEL_SCALE}>
       <primitive object={root} />
-      <pointLight ref={lightRef} color={SODIUM} intensity={9} distance={13} decay={1.4} position={[0, 2.8, 0]} />
+      <pointLight ref={lightRef} color={SODIUM} intensity={18} distance={22} decay={1.4} position={[0, 2.8, 0]} />
     </group>
   );
 }
@@ -167,8 +179,9 @@ function WellSet({ name, wells, shadows }: { name: 'wellhead' | 'wellhead_agup';
     const m = new Matrix4();
     wells.forEach((w, i) => {
       place.position.set(w.world[0], heightAt(w.world[0], w.world[1]), w.world[1]);
-      // Face the flowline stub towards the well's parent / CPF-1.
-      place.rotation.set(0, Math.atan2(-(w.parentWorld[1] - w.world[1]), w.parentWorld[0] - w.world[0]), 0);
+      place.scale.setScalar(WELL_MODEL_SCALE);
+      // Face the flowline stub along the first leg of its flowline.
+      place.rotation.set(0, wellYaw(w.world, w.route[1]), 0);
       place.updateMatrix();
       for (const p of parts) {
         m.multiplyMatrices(place.matrix, p.local);
@@ -203,16 +216,19 @@ function WellsGlb({ quality }: { quality: QualityProfile }) {
   );
 }
 
+/** GIS vertices of the export line that are not under the CPF-1 pad. */
+const EXPORT_MARKERS = EXPORT_LINE_WORLD.slice(1).filter(([x]) => x > CPF_PLOT_RECT.cx + CPF_PLOT_RECT.hx + 1);
+
 function ExportMarkersGlb({ shadows }: { shadows: boolean }) {
   const gltf = useFieldGLTF('export_marker');
   useMarkLoaded('export_marker');
   const roots = useMemo(
-    () => EXPORT_LINE_WORLD.slice(1).map(() => cloneForScene(gltf.scene, { shadows })),
+    () => EXPORT_MARKERS.map(() => cloneForScene(gltf.scene, { shadows })),
     [gltf, shadows],
   );
   return (
     <>
-      {EXPORT_LINE_WORLD.slice(1).map(([x, z], i) => (
+      {EXPORT_MARKERS.map(([x, z], i) => (
         <group key={i} position={[x, heightAt(x, z), z + 0.9]} scale={1.4}>
           <primitive object={roots[i]} />
         </group>

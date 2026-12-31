@@ -10,7 +10,7 @@ import { Html } from '@react-three/drei';
 import { useFrame } from '@react-three/fiber';
 import { useRef, type ReactNode } from 'react';
 import { Vector3 } from 'three';
-import { AG25_WORLD, AGUP_POINTS, CONCESSION_WORLD, CPF_WORLD, EXPORT_LINE_WORLD, heightAt } from './world';
+import { AG25_MODEL_WORLD, AGUP_POINTS, CONCESSION_WORLD, CPF_MODEL_WORLD, EXPORT_LINE_WORLD, heightAt } from './world';
 import { useSceneSnapshot } from './useSceneClock';
 import { tagStyleForDistance } from './look/tagStyle';
 import '../styles/scene-tags.css';
@@ -60,14 +60,14 @@ export function AnchoredTags() {
 
   return (
     <>
-      <SceneTag position={at(CPF_WORLD[0] - 0.5, CPF_WORLD[1] - 3, 3.2)} primary>
+      <SceneTag position={at(CPF_MODEL_WORLD[0] - 0.5, CPF_MODEL_WORLD[1] - 3.2, 4.3)} primary>
         <span className="k">CPF-1</span>
         <span className="v">
           {state.oil.toFixed(1)}
           <small>kbopd</small>
         </span>
       </SceneTag>
-      <SceneTag position={at(AG25_WORLD[0] - 0.5, AG25_WORLD[1] + 1.2, 2.6)} primary tone={state.gas > 0 ? 'amber' : undefined}>
+      <SceneTag position={at(AG25_MODEL_WORLD[0] - 2.8, AG25_MODEL_WORLD[1] + 2.2, 0.9)} primary tone={state.gas > 0 ? 'amber' : undefined}>
         <span className="k">AG-25</span>
         <span className="v">
           {state.gas > 0 ? (

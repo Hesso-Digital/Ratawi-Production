@@ -7,7 +7,7 @@
 import { useFrame } from '@react-three/fiber';
 import { useMemo, useRef } from 'react';
 import { Color, Mesh, MeshBasicMaterial } from 'three';
-import { AG25_WORLD, FACILITY_MODEL_SCALE, heightAt } from '../world';
+import { AG25_MODEL_WORLD, FACILITY_MODEL_SCALE, heightAt } from '../world';
 import { hdr } from '../shaders/materials';
 import { useSceneClockRef } from '../useSceneClock';
 import { FACILITY_MATERIALS as M } from './materials';
@@ -39,7 +39,7 @@ function GasLight({
 
 export function AG25() {
   const sceneClock = useSceneClockRef();
-  const [ax, az] = AG25_WORLD;
+  const [ax, az] = AG25_MODEL_WORLD;
   const y = heightAt(ax, az) + 0.02;
   const lightMeshes = useRef<Mesh[]>([]);
 

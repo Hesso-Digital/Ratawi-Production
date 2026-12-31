@@ -2,7 +2,19 @@ import { describe, expect, it } from 'vitest';
 import { WELLS } from '../data/field';
 import { WELLS_LAYER_CONFIG } from '../data/wellsLayerConfig';
 import { DISPOSAL_WELLS_WORLD, zoneOf } from './world';
-import { AG25_MODEL_SIZE, AG25_WORLD, AGUP_POINTS, AGUP_WELLS, CONCESSION_WORLD, CPF_MODEL_SIZE, CPF_WORLD, EXPORT_LINE_WORLD, heightAt, inPolygon, METRES_PER_WORLD_UNIT, ONLINE_WELLS, SPP_WORLD, toWorld, WORLD_WELLS } from './world';
+import { EXPORT_ROUTE_WORLD, GAS_LINE_WORLD, WELL_MODEL_SCALE, type Rect, type Vec2 } from './world';
+
+/** Gap between a pad and a square of half size `half` around a point (negative: overlap). */
+const gap = (pad: Rect, [x, z]: Vec2, half = 0) => Math.max(Math.abs(x - pad.cx) - pad.hx, Math.abs(z - pad.cz) - pad.hz) - half;
+/** Smallest gap along a route. */
+const routeGap = (pad: Rect, route: readonly Vec2[]) =>
+  Math.min(
+    ...route.slice(1).flatMap((b, i) => {
+      const a = route[i];
+      return Array.from({ length: 101 }, (_, k) => gap(pad, [a[0] + ((b[0] - a[0]) * k) / 100, a[1] + ((b[1] - a[1]) * k) / 100]));
+    }),
+  );
+import { AG25_PLOT_RECT, AG25_WORLD, AGUP_POINTS, AGUP_WELLS, CONCESSION_WORLD, CPF_PLOT_RECT, CPF_WORLD, EXPORT_LINE_WORLD, heightAt, inPolygon, METRES_PER_WORLD_UNIT, ONLINE_WELLS, SPP_WORLD, toWorld, WORLD_WELLS } from './world';
 
 describe('world.ts', () => {
   it('draws 55 wells as points: 45 from the client sheet and 10 approximate; no pads', () => {
@@ -132,7 +144,28 @@ describe('world.ts', () => {
     expect(dz * METRES_PER_WORLD_UNIT).toBeGreaterThan(1250);
     expect(dz * METRES_PER_WORLD_UNIT).toBeLessThan(1450);
     expect(Math.abs(dx) * METRES_PER_WORLD_UNIT).toBeLessThan(500);
-    expect(dz - CPF_MODEL_SIZE[2] / 2 - AG25_MODEL_SIZE[2] / 2).toBeGreaterThan(0.3);
+    expect(AG25_PLOT_RECT.cz - AG25_PLOT_RECT.hz - (CPF_PLOT_RECT.cz + CPF_PLOT_RECT.hz)).toBeGreaterThan(0.6);
+  });
+
+  it('keeps every wellhead pad clear of both plant pads', () => {
+    for (const w of WORLD_WELLS) {
+      const half = 0.89 * WELL_MODEL_SCALE;
+      expect(gap(CPF_PLOT_RECT, w.world, half), w.name).toBeGreaterThan(0.3);
+      expect(gap(AG25_PLOT_RECT, w.world, half), w.name).toBeGreaterThan(0.3);
+    }
+  });
+
+  it('runs no pipe across a plant pad; pipes only tuck in under the edge they connect to', () => {
+    const routes = [...WORLD_WELLS.map((w) => w.route), GAS_LINE_WORLD, EXPORT_ROUTE_WORLD];
+    for (const route of routes) {
+      expect(routeGap(CPF_PLOT_RECT, route)).toBeGreaterThan(-0.13);
+      expect(routeGap(AG25_PLOT_RECT, route)).toBeGreaterThan(-0.13);
+    }
+    const onEdge = (pad: Rect, p: Vec2) => expect(gap(pad, p)).toBeCloseTo(-0.12, 5);
+    for (const w of WORLD_WELLS.filter((w) => w.parentWorld.join() === CPF_WORLD.join())) onEdge(CPF_PLOT_RECT, w.route[w.route.length - 1]);
+    onEdge(CPF_PLOT_RECT, GAS_LINE_WORLD[0]);
+    onEdge(AG25_PLOT_RECT, GAS_LINE_WORLD[GAS_LINE_WORLD.length - 1]);
+    onEdge(CPF_PLOT_RECT, EXPORT_ROUTE_WORLD[0]);
   });
 
 });

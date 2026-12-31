@@ -4,11 +4,12 @@
  * alone; only gathering, gas and export tubes dim when an area is in focus.
  */
 import {
-  AG25_WORLD,
+  AG25_MODEL_WORLD,
   AGUP_POINTS,
   CONCESSION_WORLD,
-  CPF_WORLD,
+  CPF_MODEL_WORLD,
   EXPORT_LINE_WORLD,
+  EXPORT_ROUTE_WORLD,
   SPP_WORLD,
   concessionZoneBounds,
   heightAt,
@@ -94,8 +95,8 @@ export type AreaMarker = {
  */
 export const AREA_MARKERS: AreaMarker[] = [
   { id: 'aerial', key: '1', label: 'Whole field', position: ground(field[0], field[1] - 8, 14) },
-  { id: 'cpf1', key: '2', label: 'CPF-1', position: ground(CPF_WORLD[0] - 1, CPF_WORLD[1] - 5, 7) },
-  { id: 'ag25', key: '3', label: 'AG-25', position: ground(AG25_WORLD[0] - 4, AG25_WORLD[1] + 1, 5) },
+  { id: 'cpf1', key: '2', label: 'CPF-1', position: ground(CPF_MODEL_WORLD[0] - 1, CPF_MODEL_WORLD[1] - 5, 7) },
+  { id: 'ag25', key: '3', label: 'AG-25', position: ground(AG25_MODEL_WORLD[0] - 4, AG25_MODEL_WORLD[1] + 1, 5) },
   { id: 'agup', key: '4', label: AGUP_LABEL, position: ground(agupCentroid[0] + 4, agupCentroid[1], 12) },
   { id: 'export', key: '5', label: 'Export', position: ground(exportMid[0], exportMid[1], 8) },
   { id: 'spp', key: '6', label: 'SPP', position: ground(sppCentroid[0], sppCentroid[1], 8) },
@@ -153,18 +154,18 @@ export function areaFootprint(areaId: string | null | undefined): AreaFootprint 
     return { kind: 'polygon', id: areaId, points: SPP_WORLD, y: averageY(SPP_WORLD) };
   }
   if (areaId === 'cpf1') {
-    const [x, z] = CPF_WORLD;
+    const [x, z] = CPF_MODEL_WORLD;
     return { kind: 'ellipse', id: areaId, cx: x, cz: z, rx: 9, rz: 8, y: heightAt(x, z) + 0.4 };
   }
   if (areaId === 'ag25') {
-    const [x, z] = AG25_WORLD;
+    const [x, z] = AG25_MODEL_WORLD;
     return { kind: 'ellipse', id: areaId, cx: x, cz: z, rx: 7, rz: 7, y: heightAt(x, z) + 0.4 };
   }
   if (areaId === 'agup') {
     return ellipseAround('agup', AGUP_POINTS, 6);
   }
   if (areaId === 'export') {
-    return { kind: 'path', id: areaId, points: EXPORT_LINE_WORLD, width: 6, y: averageY(EXPORT_LINE_WORLD) };
+    return { kind: 'path', id: areaId, points: EXPORT_ROUTE_WORLD, width: 6, y: averageY(EXPORT_ROUTE_WORLD) };
   }
   if (areaId === 'north') {
     return zoneFootprint('north');

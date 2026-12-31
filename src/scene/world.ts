@@ -51,40 +51,116 @@ export const CPF1_FOOTPRINT_WORLD = toWorldList(CPF1_FOOTPRINT);
 export const AG25_FOOTPRINT_WORLD = toWorldList(AG25_FOOTPRINT);
 
 /**
- * The facility models are drawn larger than life so they read from the
- * whole-field camera, but only so much: at 0.3 the CPF-1 model (4.7 x 3.8
- * units, about 1.35 x 1.1 km) is about 1.5 times its real fence line, the
- * AG-25 model keeps a clear gap from it at its true position 1.36 km south,
- * and the AGUP wells stay clear of both.
+ * The facility models are drawn far larger than life so each plant reads as a
+ * large industrial site next to the wellheads: at 0.5 the CPF-1 pad is about
+ * 7 x 5.5 world units and the AG-25 pad 5 x 3.8, against about 1 unit for a
+ * wellhead (WELL_MODEL_SCALE).
  */
-export const FACILITY_MODEL_SCALE = 0.3;
+export const FACILITY_MODEL_SCALE = 0.5;
+export const WELL_MODEL_SCALE = 0.75;
 
-/** Model extents (x, height, z) in world units after FACILITY_MODEL_SCALE. Used for hit boxes and camera occluders. */
-export const CPF_MODEL_SIZE: readonly [number, number, number] = [15.5 * FACILITY_MODEL_SCALE, 7.3 * FACILITY_MODEL_SCALE, 12.7 * FACILITY_MODEL_SCALE];
-export const AG25_MODEL_SIZE: readonly [number, number, number] = [11.2 * FACILITY_MODEL_SCALE, 5.4 * FACILITY_MODEL_SCALE, 7.9 * FACILITY_MODEL_SCALE];
+/**
+ * Where the plant models stand. At this size they cannot be centred on the
+ * surveyed centroids without covering wells (RT-30 at CPF-1, RT-36 at AG-25),
+ * so each model is shifted into the nearest open ground. CPF_WORLD / AG25_WORLD
+ * stay the GIS positions.
+ */
+export const CPF_MODEL_WORLD: Vec2 = [CPF_WORLD[0] + 1.1, CPF_WORLD[1] - 0.6];
+export const AG25_MODEL_WORLD: Vec2 = [AG25_WORLD[0] - 2.8, AG25_WORLD[1] + 0.25];
+
+/** Axis-aligned ground rectangle: centre and half extents. */
+export type Rect = { cx: number; cz: number; hx: number; hz: number };
+
+function padRect([cx, cz]: Vec2, width: number, depth: number): Rect {
+  return { cx, cz, hx: (width * FACILITY_MODEL_SCALE) / 2, hz: (depth * FACILITY_MODEL_SCALE) / 2 };
+}
+
+/** Concrete pads of the two GLBs (model space 14 x 10.9 and 10 x 7.6). */
+export const CPF_PLOT_RECT = padRect(CPF_MODEL_WORLD, 14, 10.9);
+export const AG25_PLOT_RECT = padRect(AG25_MODEL_WORLD, 10, 7.6);
+
+/** Model extents (x, height, z) in world units: the pad and the tallest item. Used for hit boxes and camera occluders. */
+export const CPF_MODEL_SIZE: readonly [number, number, number] = [CPF_PLOT_RECT.hx * 2, 7.3 * FACILITY_MODEL_SCALE, CPF_PLOT_RECT.hz * 2];
+export const AG25_MODEL_SIZE: readonly [number, number, number] = [AG25_PLOT_RECT.hx * 2, 5.4 * FACILITY_MODEL_SCALE, AG25_PLOT_RECT.hz * 2];
 
 /** CPF-1 flare stack, south-west corner of the CPF-1 model (model space -6.4, 4.6). */
-export const CPF_FLARE_WORLD: Vec2 = [CPF_WORLD[0] - 6.4 * FACILITY_MODEL_SCALE, CPF_WORLD[1] + 4.6 * FACILITY_MODEL_SCALE];
-
-/** Gas line CPF-1 to AG-25: out of the south-west of CPF-1, then straight into AG-25. */
-export const GAS_LINE_WORLD: Vec2[] = [
-  CPF_WORLD,
-  [CPF_WORLD[0] - 0.4, CPF_WORLD[1] + CPF_MODEL_SIZE[2] / 2 + 0.4],
-  [AG25_WORLD[0] + 0.3, AG25_WORLD[1] - AG25_MODEL_SIZE[2] / 2 - 0.4],
-  AG25_WORLD,
+export const CPF_FLARE_WORLD: Vec2 = [
+  CPF_MODEL_WORLD[0] - 6.4 * FACILITY_MODEL_SCALE,
+  CPF_MODEL_WORLD[1] + 4.6 * FACILITY_MODEL_SCALE,
 ];
 
-export type WorldWell = Well & { world: Vec2; parentWorld: Vec2 };
+/** How far a pipe runs in under the pad edge, so there is never a visible gap. */
+const PAD_OVERLAP = 0.12;
+/** Straight run in front of a pad edge, so pipes enter it squarely. */
+const PAD_APPROACH = 0.45;
+
+const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
+
+/** Ground route from a point outside `pad` to the nearest facing pad edge, entering at right angles. */
+export function routeToPlot(from: Vec2, pad: Rect): Vec2[] {
+  const dx = from[0] - pad.cx;
+  const dz = from[1] - pad.cz;
+  const alongX = Math.abs(dx) - pad.hx > Math.abs(dz) - pad.hz;
+  const corner = 0.35;
+  if (alongX) {
+    const side = Math.sign(dx);
+    const z = clamp(from[1], pad.cz - pad.hz + corner, pad.cz + pad.hz - corner);
+    const port: Vec2 = [pad.cx + side * (pad.hx - PAD_OVERLAP), z];
+    return z === from[1] ? [from, port] : [from, [pad.cx + side * (pad.hx + PAD_APPROACH), z], port];
+  }
+  const side = Math.sign(dz);
+  const x = clamp(from[0], pad.cx - pad.hx + corner, pad.cx + pad.hx - corner);
+  const port: Vec2 = [x, pad.cz + side * (pad.hz - PAD_OVERLAP)];
+  return x === from[0] ? [from, port] : [from, [x, pad.cz + side * (pad.hz + PAD_APPROACH)], port];
+}
+
+/**
+ * Gas line CPF-1 to AG-25: out of the south edge of CPF-1, west along the open
+ * strip between the two pads, then down into the AG-25 north pipe rack
+ * (model space x = -1.5).
+ */
+export const GAS_LINE_WORLD: Vec2[] = (() => {
+  const out = CPF_PLOT_RECT.cz + CPF_PLOT_RECT.hz;
+  const into = AG25_PLOT_RECT.cz - AG25_PLOT_RECT.hz;
+  const xOut = CPF_PLOT_RECT.cx - CPF_PLOT_RECT.hx + 0.5;
+  const xIn = AG25_PLOT_RECT.cx - 1.5 * FACILITY_MODEL_SCALE;
+  const mid = (out + into) / 2;
+  return [
+    [xOut, out - PAD_OVERLAP],
+    [xOut, mid],
+    [xIn, mid],
+    [xIn, into + PAD_OVERLAP],
+  ];
+})();
+
+/**
+ * Export line as drawn: it leaves the east edge of the CPF-1 pad and joins the
+ * GIS alignment (EXPORT_LINE_WORLD) at its first vertex clear of the plant.
+ */
+export const EXPORT_ROUTE_WORLD: Vec2[] = (() => {
+  const edge = CPF_PLOT_RECT.cx + CPF_PLOT_RECT.hx;
+  const z = CPF_PLOT_RECT.cz + CPF_PLOT_RECT.hz - 0.5;
+  const join = EXPORT_LINE_WORLD.findIndex(([x]) => x > edge + PAD_APPROACH);
+  return [[edge - PAD_OVERLAP, z], [edge + PAD_APPROACH, z], ...EXPORT_LINE_WORLD.slice(join)];
+})();
+
+export type WorldWell = Well & {
+  world: Vec2;
+  parentWorld: Vec2;
+  /** Ground route of this well's flowline: to the parent well, or to the CPF-1 pad edge. */
+  route: Vec2[];
+};
 
 /** Gathering lines run to CPF-1 through the existing (non AGUP) wells. */
 const GATHERING_POOL = WELLS.filter((w) => w.kind === 'online');
 
 function buildWorldWells(): WorldWell[] {
-  return WELLS.map((w) => ({
-    ...w,
-    world: toWorld([w.x, w.y]),
-    parentWorld: toWorld(parentOf(w, GATHERING_POOL)),
-  }));
+  return WELLS.map((w) => {
+    const world = toWorld([w.x, w.y]);
+    const parentWorld = toWorld(parentOf(w, GATHERING_POOL));
+    const toCpf = parentWorld[0] === CPF_WORLD[0] && parentWorld[1] === CPF_WORLD[1];
+    return { ...w, world, parentWorld, route: toCpf ? routeToPlot(world, CPF_PLOT_RECT) : [world, parentWorld] };
+  });
 }
 
 export const WORLD_WELLS = buildWorldWells();
@@ -299,4 +375,18 @@ export function polygonBounds(poly: readonly Vec2[]) {
   const xs = poly.map((p) => p[0]);
   const zs = poly.map((p) => p[1]);
   return { minX: Math.min(...xs), maxX: Math.max(...xs), minZ: Math.min(...zs), maxZ: Math.max(...zs) };
+}
+
+/** Highest ground under a pad, so the terrain never pokes through a plant. */
+export function plotGroundY({ cx, cz, hx, hz }: Rect): number {
+  let y = -Infinity;
+  for (let i = -4; i <= 4; i++) for (let k = -4; k <= 4; k++) y = Math.max(y, heightAt(cx + (hx * i) / 4, cz + (hz * k) / 4));
+  return y;
+}
+
+/** The gas pipe in 3D: it rises from the CPF-1 pad and runs at rack height into AG-25. */
+export function gasPathPoints(): Array<[number, number, number]> {
+  const run = pathPoints(GAS_LINE_WORLD, 0.55);
+  const [x, z] = GAS_LINE_WORLD[0];
+  return [[x, heightAt(x, z) + 0.08, z - 0.01], ...run];
 }

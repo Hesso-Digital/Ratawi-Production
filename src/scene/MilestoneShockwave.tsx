@@ -7,7 +7,7 @@
 import { useFrame } from '@react-three/fiber';
 import { useMemo, useRef } from 'react';
 import { BufferAttribute, BufferGeometry, Points, type Group, type Mesh } from 'three';
-import { CPF_WORLD, heightAt } from './world';
+import { CPF_MODEL_WORLD, heightAt } from './world';
 import { sceneSettings } from '../state/sceneSettings';
 import { createPointsMaterial, createShockwaveMaterial, hdr } from './shaders/materials';
 import { createGlowSprite } from './textures';
@@ -21,7 +21,7 @@ export function MilestoneShockwave({ quality }: { quality: QualityProfile }) {
   const waveRef = useRef<Mesh>(null);
   const emberRef = useRef<Points>(null);
 
-  const [cx, cz] = CPF_WORLD;
+  const [cx, cz] = CPF_MODEL_WORLD;
   const groundY = heightAt(cx, cz) + 0.1;
 
   const waveMaterial = useMemo(() => createShockwaveMaterial(hdr(GOLD, 1.3)), []);

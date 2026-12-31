@@ -14,10 +14,10 @@
  */
 import { useFrame } from '@react-three/fiber';
 import { useMemo, useRef } from 'react';
-import { BufferAttribute, CatmullRomCurve3, Color, MeshStandardMaterial, TubeGeometry, Vector3, type BufferGeometry, type Mesh } from 'three';
+import { BufferAttribute, CatmullRomCurve3, Color, MeshStandardMaterial, TubeGeometry, Vector3, CylinderGeometry, type BufferGeometry, type Mesh } from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { dayBlend, sceneSettings } from '../state/sceneSettings';
-import { CPF_WORLD, EXPORT_LINE_WORLD, GAS_LINE_WORLD, WORLD_WELLS, pathPoints, zoneOf, type Vec2 } from './world';
+import { EXPORT_ROUTE_WORLD, WORLD_WELLS, gasPathPoints, pathPoints, zoneOf, type Vec2 } from './world';
 import { createEnergyFlowMaterial, hdrVec, FLOW_GROUP_COUNT } from './shaders/energyFlow';
 import { useSceneClockRef } from './useSceneClock';
 import { focusGain } from './explore/areas';
@@ -35,9 +35,9 @@ const COL_EXPORT_GOLD = new Color('#ffd27a');
 const G = { oilN: 0, oilS: 1, oilO: 2, agupN: 3, agupS: 4, agupO: 5, gas: 6, export: 7 } as const;
 
 /** Every gathering source: every drawn well; the AGUP wells carry the AGUP flow to CPF-1 (the pads are gone, 9 Dec 2026). */
-const FLOW_SOURCES: Array<{ world: Vec2; parentWorld: Vec2; agup: boolean }> = WORLD_WELLS.map((w) => ({
+const FLOW_SOURCES: Array<{ world: Vec2; route: Vec2[]; agup: boolean }> = WORLD_WELLS.map((w) => ({
   world: w.world,
-  parentWorld: w.parentWorld,
+  route: w.route,
   agup: w.kind === 'agup',
 }));
 
@@ -80,7 +80,7 @@ function tagged(geo: TubeGeometry, group: number, len: number, phase: number, ki
   return geo;
 }
 
-function coloured(geo: TubeGeometry, color: Color): BufferGeometry {
+function coloured(geo: BufferGeometry, color: Color): BufferGeometry {
   const count = geo.attributes.position.count;
   const c = new Float32Array(count * 3);
   for (let i = 0; i < count; i++) {
@@ -107,7 +107,7 @@ export function FlowLines({ quality }: { quality: QualityProfile }) {
     };
     const lines: Line[] = [];
     for (const w of FLOW_SOURCES) {
-      const curve = curveFrom(pathPoints([w.world, w.parentWorld], 0.14));
+      const curve = curveFrom(pathPoints(w.route, 0.14));
       const isAgup = w.agup;
       const zone = zoneOf(w.world) === 'north' ? 0 : 1;
       lines.push({
@@ -120,11 +120,9 @@ export function FlowLines({ quality }: { quality: QualityProfile }) {
         pipeColor: isAgup ? DAY_GOLD : DAY_GRAPHITE,
       });
     }
-    const gas = curveFrom(
-      pathPoints(GAS_LINE_WORLD, 0.55),
-    );
+    const gas = curveFrom(gasPathPoints());
     lines.push({ curve: gas, len: gas.getLength(), group: G.gas, radius: 0.16, glow: 0.55, braids: 3, pipeColor: DAY_GOLD });
-    const exp = curveFrom(pathPoints([CPF_WORLD, ...EXPORT_LINE_WORLD.slice(1)], 0.25));
+    const exp = curveFrom(pathPoints(EXPORT_ROUTE_WORLD, 0.25));
     lines.push({ curve: exp, len: exp.getLength(), group: G.export, radius: 0.11, glow: 0.4, braids: 0, pipeColor: DAY_GRAPHITE });
 
     const energy: BufferGeometry[] = [];
@@ -133,7 +131,15 @@ export function FlowLines({ quality }: { quality: QualityProfile }) {
       const seg = Math.max(12, Math.ceil(l.len * 3));
       const phase = rnd();
       energy.push(tagged(new TubeGeometry(l.curve, seg, l.radius, 8, false), l.group, l.len, phase, 0));
-      pipes.push(coloured(new TubeGeometry(l.curve, Math.max(8, Math.ceil(l.len * 1.5)), l.radius * 0.8, 8, false), l.pipeColor));
+      // The short, thick gas line needs more segments than the field lines for clean bends.
+      const pipeSeg = Math.max(8, Math.ceil(l.len * (l.group === G.gas ? 8 : 1.5)));
+      pipes.push(coloured(new TubeGeometry(l.curve, pipeSeg, l.radius * 0.8, 8, false), l.pipeColor));
+      if (l.group === G.gas) {
+        // Flange closing the open tube where it meets the AG-25 pipe rack (the line arrives heading south).
+        const flange = new CylinderGeometry(l.radius, l.radius, 0.07, 16).rotateX(Math.PI / 2);
+        const end = l.curve.getPointAt(1);
+        pipes.push(coloured(flange.translate(end.x, end.y, end.z), l.pipeColor));
+      }
       if (!rich) continue;
       energy.push(tagged(new TubeGeometry(l.curve, Math.max(8, Math.ceil(l.len * 1.5)), l.glow, 10, false), l.group, l.len, phase, 2));
       for (let b = 0; b < l.braids; b++) {

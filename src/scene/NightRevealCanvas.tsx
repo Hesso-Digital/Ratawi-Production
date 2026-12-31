@@ -38,7 +38,6 @@ import { useAdaptiveDpr } from '../hooks/useAdaptiveDpr';
 import { useViewMode } from '../state/sceneSettings';
 import { useAdminFeatures } from '../state/adminFeatures';
 import { LayerLift } from './showpiece/LayerLift';
-import { FacilityFootprints } from './FacilityFootprints';
 import { ExplodedLayers } from './showpiece/ExplodedLayers';
 import { ProductionRibbon3D } from './showpiece/ProductionRibbon3D';
 import { ViewModeDirector } from './showpiece/ViewModeDirector';
@@ -98,7 +97,6 @@ export function NightRevealCanvas({
         <Lighting quality={profile} />
         <FieldTerrain quality={profile} />
         <ConcessionPentagon />
-        <FacilityFootprints />
         <LayerLift layer="surface">
           <SppSolar />
           <FieldFacilities quality={profile} />

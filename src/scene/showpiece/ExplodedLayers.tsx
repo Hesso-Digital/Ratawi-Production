@@ -33,7 +33,7 @@ import { useDisplayedKpis } from '../../hooks/useDisplayedKpis';
 import { CountText } from '../../components/CountText';
 import { dayBlend, explodeBlend, useViewMode } from '../../state/sceneSettings';
 import { useSceneSnapshot } from '../useSceneClock';
-import { AG25_WORLD, CONCESSION_WORLD, CPF_WORLD, EXPORT_LINE_WORLD, WORLD_WELLS, type Vec2 } from '../world';
+import { AG25_MODEL_WORLD, CONCESSION_WORLD, CPF_WORLD, EXPORT_LINE_WORLD, WORLD_WELLS, type Vec2 } from '../world';
 import type { QualityProfile } from '../quality';
 import { EXPLODED_FACING, FIELD_BOUNDS, FIELD_CENTER, LAYERS, layerLift, scalePolygon } from './layout';
 
@@ -277,7 +277,7 @@ export function ExplodedLayers({ quality }: { quality: QualityProfile }) {
   const exportEnd = EXPORT_LINE_WORLD[EXPORT_LINE_WORLD.length - 1];
   const wellsAnchor: V3 = [westPoint[0], netY + 0.4, westPoint[1]];
   const wellsLabel: V3 = [FIELD_BOUNDS.minX - 4, netY + 5, FIELD_BOUNDS.maxZ + 14];
-  const gasAnchor: V3 = [AG25_WORLD[0], topY + 3, AG25_WORLD[1]];
+  const gasAnchor: V3 = [AG25_MODEL_WORLD[0], topY + 3, AG25_MODEL_WORLD[1]];
   const gasLabel: V3 = [FIELD_BOUNDS.minX - 8, topY + 9, FIELD_BOUNDS.maxZ + 4];
   const exportAnchor: V3 = [exportEnd[0], netY + 0.4, exportEnd[1]];
   const exportLabel: V3 = [exportEnd[0] + 22, netY + 3, exportEnd[1] - 16];

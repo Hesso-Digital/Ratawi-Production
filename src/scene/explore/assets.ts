@@ -6,21 +6,24 @@
  */
 import {
   AG25_MODEL_SIZE,
-  AG25_WORLD,
+  AG25_MODEL_WORLD,
   DISPOSAL_WELLS_WORLD,
   AGUP_POINTS,
   AGUP_WELLS,
   CONCESSION_WORLD,
   CPF_FLARE_WORLD,
   CPF_MODEL_SIZE,
+  CPF_MODEL_WORLD,
   CPF_WORLD,
   EXPORT_LINE_WORLD,
+  EXPORT_ROUTE_WORLD,
   FACILITY_MODEL_SCALE,
-  GAS_LINE_WORLD,
   ONLINE_WELLS,
   SPP_WORLD,
+  WELL_MODEL_SCALE,
   WORLD_WELLS,
   concessionZoneBounds,
+  gasPathPoints,
   heightAt,
   pathPoints,
   polygonBounds,
@@ -81,8 +84,8 @@ function wellAsset(w: (typeof WORLD_WELLS)[number]): InspectAsset {
     name: w.name,
     role: isAgup ? 'AGUP Phase 1 well · ESP lift' : 'Producing well · gathering line to CPF-1',
     center,
-    radius: 1.2,
-    hit: { type: 'cylinder', radius: 1.1, height: 2.4 },
+    radius: 1.2 * WELL_MODEL_SCALE,
+    hit: { type: 'cylinder', radius: 1.1 * WELL_MODEL_SCALE, height: 2.4 * WELL_MODEL_SCALE },
     view: wellInspectView(center),
     status: (s) => {
       if (!isAgup) return { label: 'Online', tone: 'ok' };
@@ -101,11 +104,11 @@ function wellAsset(w: (typeof WORLD_WELLS)[number]): InspectAsset {
   };
 }
 
-const cpfCenter = ground(CPF_WORLD);
-const ag25Center = ground(AG25_WORLD);
+const cpfCenter = ground(CPF_MODEL_WORLD);
+const ag25Center = ground(AG25_MODEL_WORLD);
 const flareCenter = ground(CPF_FLARE_WORLD);
 
-const exportPath = pathPoints([CPF_WORLD, ...EXPORT_LINE_WORLD.slice(1)], 0.25) as V3[];
+const exportPath = pathPoints(EXPORT_ROUTE_WORLD, 0.25) as V3[];
 const exportMid = exportPath[Math.floor(exportPath.length / 2)];
 const exportBounds = polygonBounds(EXPORT_LINE_WORLD);
 /** The whole 29.8 km line CPF-1 to PS1, seen from the south-west. */
@@ -116,9 +119,9 @@ const EXPORT_CAMERA: CameraState = frameFrom(
   40,
   32,
 );
-const gasPath = pathPoints(GAS_LINE_WORLD, 0.55) as V3[];
-const gatheringPaths = ONLINE_WELLS.map((w) => pathPoints([w.world, w.parentWorld], 0.14) as V3[]);
-const agupPaths = AGUP_WELLS.map((w) => pathPoints([w.world, w.parentWorld], 0.14) as V3[]);
+const gasPath = gasPathPoints() as V3[];
+const gatheringPaths = ONLINE_WELLS.map((w) => pathPoints(w.route, 0.14) as V3[]);
+const agupPaths = AGUP_WELLS.map((w) => pathPoints(w.route, 0.14) as V3[]);
 
 function centroid(points: readonly Vec2[]): Vec2 {
   const sx = points.reduce((s, p) => s + p[0], 0);
@@ -148,10 +151,10 @@ export const FACILITY_ASSETS: InspectAsset[] = [
     name: 'CPF-1',
     role: 'Central processing facility · separation, storage and export',
     center: cpfCenter,
-    radius: 8 * FACILITY_MODEL_SCALE,
+    radius: Math.hypot(CPF_MODEL_SIZE[0], CPF_MODEL_SIZE[2]) / 2,
     hit: { type: 'box', size: [...CPF_MODEL_SIZE] },
     // From the north-west so AG-25 (south of CPF-1) does not stand in front.
-    view: frameFrom([cpfCenter[0] + 0.3, cpfCenter[1] + 0.6, cpfCenter[2]], 12, 30, -40),
+    view: frameFrom([cpfCenter[0], cpfCenter[1] + 0.6, cpfCenter[2]], 16.5, 34, -40),
     status: (s) =>
       s.oil >= TARGET_KBOPD - 1e-6
         ? { label: 'Above 120 AGUP target', tone: 'gold' }
@@ -171,10 +174,10 @@ export const FACILITY_ASSETS: InspectAsset[] = [
     name: 'AG-25',
     role: 'Associated gas plant · compression and dehydration',
     center: ag25Center,
-    radius: 6 * FACILITY_MODEL_SCALE,
+    radius: Math.hypot(AG25_MODEL_SIZE[0], AG25_MODEL_SIZE[2]) / 2,
     hit: { type: 'box', size: [...AG25_MODEL_SIZE] },
     // From the south-west so CPF-1 stands behind AG-25, not in front of it.
-    view: frameFrom([ag25Center[0], ag25Center[1] + 0.6, ag25Center[2]], 10, 30, 35),
+    view: frameFrom([ag25Center[0], ag25Center[1] + 0.6, ag25Center[2]], 12.5, 34, 35),
     status: (s) =>
       gasOperating(s)
         ? { label: 'Operating', tone: 'gas' }
@@ -193,8 +196,8 @@ export const FACILITY_ASSETS: InspectAsset[] = [
     role: 'Flare stack · pilot lit, safe relief for CPF-1',
     center: flareCenter,
     radius: 1,
-    hit: { type: 'cylinder', radius: 0.6, height: 3.5 },
-    view: frameFrom([flareCenter[0], flareCenter[1] + 1.5, flareCenter[2]], 9, 18, 40, 34),
+    hit: { type: 'cylinder', radius: 0.7, height: 7.4 * FACILITY_MODEL_SCALE },
+    view: frameFrom([flareCenter[0], flareCenter[1] + 2.2, flareCenter[2]], 12, 18, 40, 34),
     status: () => ({ label: 'Pilot lit', tone: 'ok' }),
     rows: (s) => [
       { k: 'Gas routed to AG-25', v: f0(s.gas), unit: 'MMscfd' },

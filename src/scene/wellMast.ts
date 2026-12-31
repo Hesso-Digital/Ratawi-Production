@@ -26,10 +26,11 @@ export function mastWorldPosition(
   parentWorld: readonly [number, number],
   groundY: number,
   local: { x: number; y: number; z: number } = GLB_BEACON_LOCAL,
+  scale = 1,
 ): { x: number; y: number; z: number; yaw: number } {
   const yaw = wellYaw(world, parentWorld);
-  const [dx, dz] = rotateYaw(local.x, local.z, yaw);
-  return { x: world[0] + dx, y: groundY + local.y, z: world[1] + dz, yaw };
+  const [dx, dz] = rotateYaw(local.x * scale, local.z * scale, yaw);
+  return { x: world[0] + dx, y: groundY + local.y * scale, z: world[1] + dz, yaw };
 }
 
 /** Beam opacity vs camera distance to the nearest mast (full far away, hidden when close). */

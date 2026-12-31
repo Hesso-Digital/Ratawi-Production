@@ -17,12 +17,12 @@ import { useEffect, useMemo, useRef } from 'react';
 import { Color, CylinderGeometry, InstancedBufferAttribute, InstancedMesh, MeshBasicMaterial, Object3D, PlaneGeometry } from 'three';
 import { dayBlend } from '../state/sceneSettings';
 import { createGroundRingMaterial, createPinGeometry, createPinMaterial } from './shaders/markers';
-import { heightAt, WORLD_WELLS } from './world';
+import { heightAt, WELL_MODEL_SCALE, WORLD_WELLS } from './world';
 import { sceneSettings } from '../state/sceneSettings';
 import { hdr } from './shaders/materials';
 import { useSceneClockRef } from './useSceneClock';
 import type { QualityProfile } from './quality';
-import { beamOpacityForDistance, mastWorldPosition, pinScaleForDistance } from './wellMast';
+import { beamOpacityForDistance, GLB_BEACON_LOCAL, mastWorldPosition, pinScaleForDistance } from './wellMast';
 
 const COL_OIL = new Color('#38d6ff');
 const COL_AGUP_IDLE = new Color('#ff9a2e');
@@ -67,7 +67,7 @@ export function Wells({
   const count = WORLD_WELLS.length;
   const wellY = useMemo(() => WORLD_WELLS.map((w) => heightAt(w.world[0], w.world[1])), []);
   const masts = useMemo(
-    () => WORLD_WELLS.map((w, i) => mastWorldPosition(w.world, w.parentWorld, wellY[i])),
+    () => WORLD_WELLS.map((w, i) => mastWorldPosition(w.world, w.route[1], wellY[i], GLB_BEACON_LOCAL, WELL_MODEL_SCALE)),
     [wellY],
   );
 
@@ -95,11 +95,12 @@ export function Wells({
     if (!pad || !body) return;
     WORLD_WELLS.forEach((w, i) => {
       const y = wellY[i];
-      dummy.position.set(w.world[0], y + 0.04, w.world[1]);
+      dummy.position.set(w.world[0], y + 0.04 * WELL_MODEL_SCALE, w.world[1]);
       dummy.rotation.set(0, 0, 0);
+      dummy.scale.setScalar(WELL_MODEL_SCALE);
       dummy.updateMatrix();
       pad.setMatrixAt(i, dummy.matrix);
-      dummy.position.set(w.world[0], y + 0.08 + 0.35, w.world[1]);
+      dummy.position.set(w.world[0], y + (0.08 + 0.35) * WELL_MODEL_SCALE, w.world[1]);
       dummy.updateMatrix();
       body.setMatrixAt(i, dummy.matrix);
     });
@@ -169,9 +170,9 @@ export function Wells({
 
       const mast = masts[i];
       const beaconX = mastAligned ? mast.x : w.world[0];
-      const beaconY = mastAligned ? mast.y : y + 0.08 + 0.72 + beaconLift;
+      const beaconY = mastAligned ? mast.y : y + (0.08 + 0.72) * WELL_MODEL_SCALE + beaconLift;
       const beaconZ = mastAligned ? mast.z : w.world[1];
-      const beamY = mastAligned ? mast.y + GLB_BEAM_HEIGHT / 2 : y + 0.08 + 0.95 + 1.8 + beaconLift;
+      const beamY = mastAligned ? mast.y + GLB_BEAM_HEIGHT / 2 : y + (0.08 + 0.95) * WELL_MODEL_SCALE + 1.8 + beaconLift;
 
       // Pin colour is kept moderate (it has its own rim glow); k is tuned for the old flat beacon.
       const beaconColor = hdr(col, k * 0.32 * (flowsOn ? pulse : 1));
@@ -193,7 +194,7 @@ export function Wells({
 
       dummy.position.set(w.world[0], y + 0.1, w.world[1]);
       dummy.rotation.set(-Math.PI / 2, 0, 0);
-      dummy.scale.setScalar(1.25);
+      dummy.scale.setScalar(1.25 * WELL_MODEL_SCALE);
       dummy.updateMatrix();
       ring.setMatrixAt(i, dummy.matrix);
       ring.setColorAt(i, hdr(col, 1.4 * ringK * (w.kind === 'agup' && agupIgnite < 1 ? 0.6 : 1)));
